@@ -1,10 +1,10 @@
 import type { Metadata, Viewport } from "next"
-import { Inter } from "next/font/google"
+import { Onest } from "next/font/google"
 import "./globals.css"
 
-const inter = Inter({
+const onest = Onest({
   subsets: ["latin", "cyrillic"],
-  variable: "--font-inter",
+  variable: "--font-app",
 })
 
 export const metadata: Metadata = {
@@ -25,9 +25,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
   viewportFit: "cover",
-  themeColor: "#fafafa",
+  themeColor: "#ffffff",
 }
 
 export default function RootLayout({
@@ -36,13 +35,13 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="uk" className={`${inter.variable} h-full`} suppressHydrationWarning>
+    <html lang="uk" className={`${onest.variable} h-full`} suppressHydrationWarning>
       <head>
         {/* Застосовуємо збережену тему ДО першого рендера, щоб уникнути спалаху
             світлої теми. Ключ має збігатися з THEME_STORAGE_KEY у useTheme. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('uv-theme');if(t==='dark'){document.documentElement.classList.add('dark');var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content','#0d0d0f');}}catch(e){}})();`,
+            __html: `(function(){try{var t=localStorage.getItem('uv-theme');if(t==='dark'){document.documentElement.classList.add('dark');var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content','#0d0f12');}}catch(e){}})();`,
           }}
         />
       </head>

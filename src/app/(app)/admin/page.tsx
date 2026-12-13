@@ -2,15 +2,15 @@
 
 import { useEffect, useMemo, useState } from "react"
 import {
-  Shield,
   RefreshCw,
   Trash2,
   Copy,
   Download,
   Check,
   AlertTriangle,
-  CalendarDays,
-  Users,
+  Lock,
+  RotateCcw,
+  X,
   Wifi,
   WifiOff,
 } from "lucide-react"
@@ -23,6 +23,7 @@ import {
   doctorShortName,
   roleLabel,
 } from "@/lib/doctors"
+import { EmptyState, PageHeader } from "@/components/kit"
 import { buildAppointmentsBackup, downloadJson } from "@/lib/backup"
 import {
   AppError,
@@ -40,61 +41,41 @@ const APP_NAME = "UltraVet"
 function Section({
   title,
   count,
-  accent,
   children,
 }: {
   title: string
   count?: number
-  accent?: boolean
   children: React.ReactNode
 }) {
   return (
-    <section
-      className={`rounded-2xl p-4 md:p-5 ${
-        accent ? "border border-red-200 bg-red-50/40 shadow-sm" : "glass"
-      }`}
-    >
-      <div className="mb-3 flex items-center gap-2">
-        <h2 className="text-[13px] font-bold uppercase tracking-[0.08em] text-[var(--muted-col)]">
-          {title}
-        </h2>
+    <section className="bento mb-2.5 break-inside-avoid p-4 md:mb-4 md:p-6">
+      <h2 className="mb-4 flex items-center gap-2 text-[18px] font-semibold text-[var(--ink)]">
+        {title}
         {count !== undefined && count > 0 && (
-          <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1.5 text-[11px] font-bold text-white">
+          <span className="grid h-6 min-w-6 place-items-center rounded-full bg-[var(--red-bg)] px-2 text-[13px] text-[var(--red)]">
             {count}
           </span>
         )}
-      </div>
+      </h2>
       {children}
     </section>
   )
 }
 
-// Велика метрична картка для KPI-сітки зверху.
-function Stat({
-  label,
-  value,
-  icon,
-}: {
-  label: string
-  value: React.ReactNode
-  icon?: React.ReactNode
-}) {
+function Stat({ label, value, tint }: { label: string; value: number; tint: string }) {
   return (
-    <div className="glass rounded-2xl p-4">
-      <div className="flex items-center gap-1.5 text-[var(--muted-col)]">
-        {icon}
-        <span className="text-[11px] font-bold uppercase tracking-[0.06em]">{label}</span>
-      </div>
-      <div className="mt-1 text-[26px] font-bold leading-none text-[var(--ink)]">{value}</div>
+    <div className={`${tint} flex min-h-[108px] flex-col justify-between rounded-[26px] p-4 md:p-5`}>
+      <span className="text-[14px] text-[var(--ink-2)]">{label}</span>
+      <span className="num text-[32px] text-[var(--ink)]">{value}</span>
     </div>
   )
 }
 
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="flex items-start justify-between gap-3 border-b border-[var(--line)] py-2 last:border-0">
-      <span className="text-[13px] font-semibold text-[var(--muted-col)]">{label}</span>
-      <span className="max-w-[60%] break-words text-right text-[13px] font-bold text-[var(--ink)]">
+    <div className="flex items-start justify-between gap-4 border-b border-[var(--line)] py-3 last:border-0 last:pb-0">
+      <span className="shrink-0 text-[14px] text-[var(--muted-col)]">{label}</span>
+      <span className="min-w-0 break-words text-right text-[14px] font-medium text-[var(--ink)] [overflow-wrap:anywhere]">
         {value}
       </span>
     </div>
@@ -103,15 +84,14 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
 
 // Чип доступу: компактна заміна рядкам так/ні.
 function AccessChip({ label, value }: { label: string; value: boolean }) {
+  const Icon = value ? Check : X
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[12px] font-bold ${
-        value
-          ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-          : "border-[var(--line)] bg-[var(--paper)] text-[var(--muted-col)]"
+      className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[14px] font-medium leading-none ${
+        value ? "bg-[var(--green-bg)] text-[var(--green)]" : "bg-[var(--raised)] text-[var(--muted-col)]"
       }`}
     >
-      <span className={`h-1.5 w-1.5 rounded-full ${value ? "bg-emerald-500" : "bg-slate-300"}`} />
+      <Icon className="size-4" aria-label={value ? "є" : "немає"} />
       {label}
     </span>
   )
@@ -129,14 +109,7 @@ function ActionButton({
   danger?: boolean
 }) {
   return (
-    <button
-      onClick={onClick}
-      className={`glass glass-hover flex h-10 items-center justify-center gap-2 rounded-xl px-3 text-[13px] font-bold transition-colors ${
-        danger
-          ? "text-red-600 hover:text-red-700"
-          : "text-[var(--ink)]"
-      }`}
-    >
+    <button type="button" onClick={onClick} className={`pill ${danger ? "pill-danger" : "pill-white"}`}>
       {icon}
       {children}
     </button>
@@ -241,20 +214,14 @@ export default function AdminPage() {
   // ── Access denied ──
   if (!isAdmin) {
     return (
-      <div className="px-4 pt-4 md:px-0 md:pt-0">
-        <header className="pb-4 md:desktop-page-header md:px-6 md:py-5">
-          <h1 className="text-[22px] font-bold text-[var(--ink)] md:text-[28px]">Адмін</h1>
-        </header>
-        <div className="glass mx-auto mt-10 max-w-md rounded-2xl px-6 py-12 text-center">
-          <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-[var(--teal-light)] text-[var(--teal-dark)]">
-            <Shield className="h-7 w-7" strokeWidth={1.8} />
-          </div>
-          <p className="text-[16px] font-bold text-[var(--ink)]">Доступ обмежено</p>
-          <p className="mt-1.5 text-[13px] text-[var(--muted-col)]">
-            Ця сторінка доступна лише адміністратору системи.
-          </p>
-        </div>
-      </div>
+      <>
+        <PageHeader light="Панель" strong="адміна" />
+        <EmptyState
+          icon={<Lock className="size-6" />}
+          title="Доступ обмежено"
+          text="Ця сторінка доступна лише адміністратору системи."
+        />
+      </>
     )
   }
 
@@ -299,89 +266,59 @@ export default function AdminPage() {
   const displayName = user.user_metadata?.display_name || user.email?.split("@")[0]
 
   return (
-    <div className="flex flex-col gap-4 px-3.5 pt-3 pb-6 md:gap-5 md:px-0 md:pt-0">
-      {/* Header */}
-      <header className="flex items-center justify-between gap-3 pb-1 md:desktop-page-header md:px-6 md:py-5">
-        <div className="flex items-center gap-2.5">
-          <span className="grid h-9 w-9 place-items-center rounded-xl bg-[var(--teal-light)] text-[var(--teal-dark)]">
-            <Shield className="h-5 w-5" strokeWidth={1.9} />
-          </span>
-          <div>
-            <h1 className="text-[22px] font-bold leading-none tracking-tight text-[var(--ink)] md:text-[28px]">
-              Адмін
-            </h1>
-            <p className="mt-1 text-[12px] font-semibold text-[var(--muted-col)]">
-              {displayName} · {roleLabel(role)}
-            </p>
-          </div>
-        </div>
-        <ActionButton onClick={handleReload} icon={<RefreshCw className="h-4 w-4" />}>
-          Оновити
-        </ActionButton>
-      </header>
+    <div className="flex flex-col gap-2.5 md:gap-4">
+      <PageHeader light="Панель" strong="адміна" sub={`${displayName} · ${roleLabel(role)}`}>
+        <button type="button" onClick={handleReload} aria-label="Оновити записи" title="Оновити записи" className="icon-btn">
+          <RefreshCw className="size-[18px]" />
+        </button>
+      </PageHeader>
 
       {/* KPI — головні цифри без скролу */}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label="Усього записів" value={stats.total} icon={<CalendarDays className="h-3.5 w-3.5" />} />
-        <Stat label="Сьогодні" value={stats.todayCount} icon={<CalendarDays className="h-3.5 w-3.5" />} />
-        <Stat label="Майбутніх" value={stats.upcoming} icon={<CalendarDays className="h-3.5 w-3.5" />} />
-        <Stat label="Клієнтів" value={stats.clients} icon={<Users className="h-3.5 w-3.5" />} />
+      <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4 md:gap-4">
+        <Stat label="Усього записів" value={stats.total} tint="tint-lav" />
+        <Stat label="Сьогодні" value={stats.todayCount} tint="tint-sky" />
+        <Stat label="Майбутніх" value={stats.upcoming} tint="tint-mint" />
+        <Stat label="Клієнтів" value={stats.clients} tint="tint-sand" />
       </div>
 
       {/* Помилки — нагорі, бо найважливіше для адміна */}
-      <Section title="Помилки" count={errors.length} accent={errors.length > 0}>
-        <div className="mb-3 flex flex-wrap gap-2">
-          <ActionButton onClick={handleClearErrors} icon={<Trash2 className="h-4 w-4" />} danger>
-            Очистити
-          </ActionButton>
-          <ActionButton
-            onClick={handleCopyErrors}
-            icon={copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
-          >
-            {copied ? "Скопійовано" : "Копіювати"}
-          </ActionButton>
-          {errors.length > 0 && (
-            <ActionButton onClick={downloadAppErrorsJson} icon={<Download className="h-4 w-4" />}>
-              Зберегти у файл
-            </ActionButton>
-          )}
+      {errors.length === 0 ? (
+        <div className="flex items-center gap-3 rounded-[26px] bg-[var(--green-bg)] px-5 py-4 text-[15px] text-[var(--green)]">
+          <Check className="size-5 shrink-0" />
+          Помилок у журналі немає
         </div>
-
-        {errors.length === 0 ? (
-          <div className="flex items-center gap-3 rounded-xl border border-dashed border-emerald-200 bg-emerald-50/40 px-4 py-5">
-            <Check className="h-5 w-5 shrink-0 text-emerald-600" />
-            <div>
-              <p className="text-[13px] font-bold text-[var(--ink)]">Помилок немає</p>
-              <p className="text-[12px] text-[var(--muted-col)]">Лог порожній — усе працює.</p>
-            </div>
-          </div>
-        ) : (
-          <ul className="flex max-h-[320px] flex-col gap-2 overflow-y-auto">
+      ) : (
+        <Section title="Помилки" count={errors.length}>
+          <ul className="flex max-h-[360px] flex-col gap-2 overflow-y-auto">
             {errors.map((e) => (
-              <li
-                key={e.id}
-                className="glass rounded-xl px-3 py-2"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-1 rounded-md bg-red-50 px-1.5 py-0.5 text-[11px] font-bold text-red-600">
-                    <AlertTriangle className="h-3 w-3" />
+              <li key={e.id} className="rounded-[18px] bg-[var(--raised)] px-4 py-3">
+                <div className="flex items-center justify-between gap-2 text-[13px]">
+                  <span className="flex items-center gap-1.5 font-medium text-[var(--red)]">
+                    <AlertTriangle className="size-3.5" />
                     {e.source}
                   </span>
-                  <span className="text-[11px] font-semibold text-[var(--muted-col)]">
-                    {new Date(e.createdAt).toLocaleString("uk-UA")}
-                  </span>
+                  <span className="text-[var(--muted-col)]">{new Date(e.createdAt).toLocaleString("uk-UA")}</span>
                 </div>
-                <p className="mt-1 break-words text-[13px] font-semibold text-[var(--ink)]">
-                  {e.message}
-                </p>
+                <p className="mt-1 break-words text-[14px] text-[var(--ink)] [overflow-wrap:anywhere]">{e.message}</p>
               </li>
             ))}
           </ul>
-        )}
-      </Section>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <ActionButton onClick={handleCopyErrors} icon={copied ? <Check className="size-4 text-[var(--green)]" /> : <Copy className="size-4" />}>
+              {copied ? "Скопійовано" : "Копіювати"}
+            </ActionButton>
+            <ActionButton onClick={downloadAppErrorsJson} icon={<Download className="size-4" />}>
+              Зберегти у файл
+            </ActionButton>
+            <ActionButton onClick={handleClearErrors} icon={<Trash2 className="size-4" />} danger>
+              Очистити
+            </ActionButton>
+          </div>
+        </Section>
+      )}
 
       {/* Двоколонкова сітка для решти — менше скролу на desktop */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5">
+      <div className="md:columns-2 md:gap-4">
         {/* Система */}
         <Section title="Система">
           <Row label="Застосунок" value={APP_NAME} />
@@ -389,28 +326,11 @@ export default function AdminPage() {
           <Row label="Роль" value={roleLabel(role)} />
           <Row label="Лікар" value={currentDoctor ? doctorShortName(currentDoctor) : "—"} />
           <Row label="Дата/час" value={now ? now.toLocaleString("uk-UA") : "—"} />
-          <Row
-            label="Статуси"
-            value={
-              <span className="flex flex-wrap justify-end gap-1.5">
-                <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-[11px] font-bold text-emerald-700">
-                  ✓ {stats.completed}
-                </span>
-                <span className="rounded-md bg-red-50 px-1.5 py-0.5 text-[11px] font-bold text-red-600">
-                  ✕ {stats.cancelled}
-                </span>
-              </span>
-            }
-          />
+          <Row label="Завершено" value={stats.completed} />
+          <Row label="Скасовано" value={stats.cancelled} />
           <Row
             label="Дублі клієнтів"
-            value={
-              stats.duplicates > 0 ? (
-                <span className="text-amber-600">{stats.duplicates}</span>
-              ) : (
-                "0"
-              )
-            }
+            value={stats.duplicates > 0 ? <span className="text-[var(--amber)]">{stats.duplicates}</span> : "0"}
           />
         </Section>
 
@@ -431,11 +351,11 @@ export default function AdminPage() {
             value={
               client ? (
                 client.online ? (
-                  <span className="inline-flex items-center gap-1 text-emerald-600">
+                  <span className="inline-flex items-center gap-1 text-[var(--green)]">
                     <Wifi className="h-3.5 w-3.5" /> online
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 text-red-600">
+                  <span className="inline-flex items-center gap-1 text-[var(--red)]">
                     <WifiOff className="h-3.5 w-3.5" /> offline
                   </span>
                 )
@@ -458,18 +378,12 @@ export default function AdminPage() {
 
         {/* Службові дії */}
         <Section title="Службові дії">
-          <div className="grid grid-cols-1 gap-2">
-            <ActionButton onClick={handleReload} icon={<RefreshCw className="h-4 w-4" />}>
-              Перезавантажити записи
-            </ActionButton>
-            <ActionButton onClick={handleBackup} icon={<Download className="h-4 w-4" />}>
+          <div className="flex flex-col gap-2">
+            <ActionButton onClick={handleBackup} icon={<Download className="size-4" />}>
               Зберегти копію записів
             </ActionButton>
-            <ActionButton onClick={downloadAppErrorsJson} icon={<Download className="h-4 w-4" />}>
-              Зберегти журнал помилок
-            </ActionButton>
-            <ActionButton onClick={handleClearNoticesLastSeen} icon={<Trash2 className="h-4 w-4" />} danger>
-              Скинути позначку прочитаних сповіщень
+            <ActionButton onClick={handleClearNoticesLastSeen} icon={<RotateCcw className="size-4" />}>
+              Скинути позначку прочитаних
             </ActionButton>
           </div>
         </Section>
@@ -477,7 +391,10 @@ export default function AdminPage() {
 
       {/* Toast-фідбек на дії */}
       {toast && (
-        <div className="fixed bottom-[calc(var(--bottom-nav-total)+16px)] left-1/2 z-50 -translate-x-1/2 rounded-xl bg-[var(--ink)] px-4 py-2.5 text-[13px] font-bold text-white shadow-lg md:bottom-6">
+        <div
+          role="status"
+          className="fixed bottom-[calc(var(--bottom-nav-total)+16px)] left-1/2 z-50 -translate-x-1/2 whitespace-nowrap rounded-full bg-[var(--teal)] px-5 py-3 text-[14px] font-medium text-[var(--on-teal)] shadow-lg md:bottom-6"
+        >
           {toast}
         </div>
       )}

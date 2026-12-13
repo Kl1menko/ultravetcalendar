@@ -1,45 +1,32 @@
 "use client"
 
-import Image from "next/image"
+import { Loader } from "@/components/Loader"
 
 type Props = {
   label?: string
   sublabel?: string
 }
 
+// Заставка на «аврорі»: кольори фіксовані, однакові в обох темах.
 export default function SplashScreen({
   label = "Завантаження",
   sublabel = "Готуємо робочий простір",
 }: Props) {
   return (
-    <div className="app-shell relative flex items-center justify-center overflow-hidden px-6">
-      <div className="relative flex w-full max-w-[280px] flex-col items-center text-center">
-        <div className="grid h-24 w-24 place-items-center">
-          <Image
-            src="/logo.svg"
-            alt="UltraVet"
-            width={58}
-            height={61}
-            style={{ width: "auto", height: "auto" }}
-            priority
-            unoptimized
-          />
-        </div>
-
-        <h1 className="mt-6 text-[26px] font-semibold tracking-tight text-[var(--ink)]">
-          UltraVet
-        </h1>
-        <p className="mt-1 text-[13px] font-medium text-[var(--muted-col)]">
-          {label}
+    <div
+      role="status"
+      className="app-shell aurora relative flex flex-col items-center justify-between overflow-hidden px-8 pb-[max(3rem,env(safe-area-inset-bottom))] pt-[18vh] text-center"
+    >
+      <div className="flex flex-col items-center">
+        <Loader />
+        <p className="display mt-8 text-[40px] !text-[#0a1046]">
+          Ultra<b>Vet</b>
         </p>
+      </div>
 
-        <div className="mt-7 h-1.5 w-full overflow-hidden rounded-full border border-[var(--line)] bg-white">
-          <span className="block h-full w-1/2 rounded-full bg-[var(--teal)] animate-splash-progress" />
-        </div>
-
-        <p className="mt-4 text-[11px] font-medium text-[var(--muted-col)]">
-          {sublabel}
-        </p>
+      <div className="w-full max-w-[280px] text-white">
+        <p className="text-[18px] font-medium">{label}</p>
+        <p className="mt-1 text-[14px] text-white/75">{sublabel}</p>
       </div>
     </div>
   )

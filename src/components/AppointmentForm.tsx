@@ -4,8 +4,10 @@ import { useState, useEffect } from "react"
 import { AnimatePresence, motion } from "motion/react"
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Appointment, AppointmentStatus } from "@/types"
-import { DOCTORS, doctorShortName } from "@/lib/doctors"
-import { STATUSES, statusStyle } from "@/lib/status"
+import { TriangleAlert } from "lucide-react"
+import { StatusMark } from "@/components/calendar/StatusMark"
+import { DOCTORS, doctorColor, doctorShortName } from "@/lib/doctors"
+import { STATUSES } from "@/lib/status"
 import { parseServices, joinServices } from "@/lib/services"
 import { DURATIONS } from "@/lib/constants"
 import { isoDate, minutesFromTime, timeFromMinutes } from "@/lib/utils-app"
@@ -201,32 +203,39 @@ export default function AppointmentForm({
     onClose()
   }
 
-  // appearance-none критично для iOS Safari: нативні <input type="date|time">
-  // мають нестискувану intrinsic-ширину й розпирають контейнер за межі екрана.
-  const fieldClass =
-    "block w-full min-w-0 max-w-full appearance-none h-11 rounded-xl border border-[var(--lg-border)] bg-white/55 px-3 text-[15px] text-[var(--ink)] font-medium outline-none focus:border-[var(--teal)] focus:ring-2 focus:ring-[var(--teal)]/10 transition"
-  // iOS Safari не центрує текст у <input type="date|time"> по вертикалі за
-  // наявності фіксованої висоти — inline-flex + items-center це виправляє.
-  const dateFieldClass = `${fieldClass} inline-flex items-center`
-  const labelClass =
-    "flex min-w-0 w-full flex-col gap-1.5 text-[11px] font-bold uppercase tracking-[0.4px] text-[var(--muted-col)]"
-  const sectionClass =
-    "rounded-2xl border border-[var(--lg-border)] bg-white/35 px-3 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.55)] md:rounded-[22px] md:px-4 md:py-4"
-  const sectionTitleClass =
-    "mb-3 flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.08em] text-[var(--ink-2)]"
-  const sectionGridClass =
-    "grid min-w-0 gap-3 md:grid-cols-2 md:gap-4"
+  // Перетин із іншими записами того ж лікаря. Лише попередження: накладки іноді
+  // навмисні (стаціонар, крапельниця), тож збереження не блокуємо.
+  const startMins = minutesFromTime(start)
+  const endMins = startMins + Number(duration || 30)
+  const conflict = appointments.find(
+    (a) =>
+      a.id !== editing?.id &&
+      a.date === date &&
+      a.doctor === doctor &&
+      a.status !== "Скасовано" &&
+      minutesFromTime(a.start) < endMins &&
+      minutesFromTime(a.end) > startMins
+  )
+  // Старі записи можуть мати тривалість поза списком — показуємо її окремим чипом.
+  const durationOptions = DURATIONS.some((d) => d.value === duration)
+    ? DURATIONS
+    : [...DURATIONS, { label: `${duration} хв`, value: duration }]
+
+  const optional = <span className="font-normal text-[var(--muted-col)]">необов&apos;язково</span>
+  const sectionClass = "bento !rounded-[24px] p-4 md:p-5"
+  const gridClass = "grid min-w-0 gap-4 md:grid-cols-2"
 
   return (
     <Sheet open={open} onOpenChange={(v) => !v && onClose()}>
       <SheetContent
         side="bottom"
-        showCloseButton={false}
-        className="sheet-viewport inset-0 w-full max-w-full rounded-none px-0 py-0 md:inset-auto md:left-1/2 md:top-1/2 md:w-[min(920px,calc(100vw-3rem))] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-[28px]"
+        // На телефоні форма на весь екран: хрестик опускаємо нижче статус-бара
+        // (у PWA з viewport-fit=cover інакше він під годинником/Dynamic Island).
+        className="sheet-viewport inset-0 gap-0 rounded-none p-0 [&>[data-slot=sheet-close]]:top-[max(env(safe-area-inset-top),0.75rem)] md:inset-auto md:!w-[min(820px,calc(100vw-3rem))] md:[&>[data-slot=sheet-close]]:top-3"
       >
-        <SheetHeader className="shrink-0 border-b border-[var(--line)] px-4 pb-4 pt-[max(env(safe-area-inset-top),1rem)] text-left md:px-6 md:pt-5">
-          <SheetTitle className="text-[20px] font-bold text-[var(--ink)] md:text-[26px]">
-            {editing ? "Редагувати запис" : "Новий запис"}
+        <SheetHeader className="shrink-0 px-5 pb-3 pt-[max(env(safe-area-inset-top),1.1rem)] md:px-6">
+          <SheetTitle className="display !text-[28px]">
+            {editing ? "Редагувати" : "Новий"} <b>запис</b>
           </SheetTitle>
         </SheetHeader>
 
@@ -236,27 +245,13 @@ export default function AppointmentForm({
           variants={staggerContainer}
           initial="hidden"
           animate="visible"
-          className="flex min-w-0 flex-1 flex-col gap-3 overflow-y-auto overflow-x-hidden px-4 py-5 md:gap-4 md:px-6"
+          className="scrollbar-hide flex min-w-0 flex-1 flex-col gap-2 overflow-y-auto overflow-x-hidden px-3 pb-4 md:px-4"
         >
-          <AnimatePresence>
-            {formError && (
-              <motion.div
-                variants={fadeInUp}
-                initial="hidden"
-                animate="visible"
-                exit="exit"
-                className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[13px] font-semibold text-red-600 md:col-span-2"
-              >
-                {formError}
-              </motion.div>
-            )}
-          </AnimatePresence>
-
           <motion.section variants={staggerItem} className={sectionClass}>
-            <h3 className={sectionTitleClass}>Клієнт</h3>
-            <div className={sectionGridClass}>
-              <label className={labelClass}>
-                Клієнт
+            <h3 className="mb-3 text-[17px] font-semibold">Клієнт</h3>
+            <div className={gridClass}>
+              <label className="field-label">
+                Ім&apos;я
                 <div className="relative w-full min-w-0">
                   <input
                     type="text"
@@ -265,9 +260,9 @@ export default function AppointmentForm({
                     onChange={(e) => setClient(e.target.value)}
                     onFocus={() => setFocusedField("name")}
                     onBlur={() => setFocusedField(null)}
-                    placeholder="Олена"
+                    placeholder="Почніть вводити — знайдемо в базі"
                     autoComplete="off"
-                    className={fieldClass}
+                    className="field"
                   />
                   {/* Підтягнути існуючого клієнта — лише при створенні нового запису. */}
                   {!editing && focusedField === "name" && (
@@ -276,7 +271,7 @@ export default function AppointmentForm({
                 </div>
               </label>
 
-              <label className={labelClass}>
+              <label className="field-label">
                 Телефон
                 <div className="relative w-full min-w-0">
                   <input
@@ -288,7 +283,7 @@ export default function AppointmentForm({
                     onBlur={() => setFocusedField(null)}
                     placeholder="+380671112233"
                     autoComplete="off"
-                    className={fieldClass}
+                    className="field"
                   />
                   {!editing && focusedField === "phone" && (
                     <ClientPicker appointments={appointments} query={phone} mode="phone" onPick={handlePickClient} />
@@ -296,165 +291,193 @@ export default function AppointmentForm({
                 </div>
               </label>
 
-              <label className={`${labelClass} md:col-span-2`}>
-                Адреса <span className="normal-case text-[10px] font-normal text-[var(--muted-col)]">— необов&apos;язково</span>
-                <input type="text" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="вул. Шевченка, 12, кв. 5" className={fieldClass} />
+              <label className="field-label md:col-span-2">
+                <span>Адреса {optional}</span>
+                <input type="text" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="вул. Шевченка, 12, кв. 5" className="field" />
               </label>
             </div>
           </motion.section>
 
           <motion.section variants={staggerItem} className={sectionClass}>
-            <h3 className={sectionTitleClass}>Тварина</h3>
-            <div className={sectionGridClass}>
-              <label className={labelClass}>
-                Тварина
-                <input type="text" required value={pet} onChange={(e) => setPet(e.target.value)} placeholder="Рекс" className={fieldClass} />
+            <h3 className="mb-3 text-[17px] font-semibold">Тварина</h3>
+            <div className="grid grid-cols-2 gap-4">
+              <label className="field-label">
+                Кличка
+                <input type="text" required value={pet} onChange={(e) => setPet(e.target.value)} placeholder="Рекс" className="field" />
               </label>
-
-              <label className={labelClass}>
-                Вид/порода
-                <input type="text" value={animal} onChange={(e) => setAnimal(e.target.value)} placeholder="собака, лабрадор" className={fieldClass} />
+              <label className="field-label">
+                Вид, порода
+                <input type="text" value={animal} onChange={(e) => setAnimal(e.target.value)} placeholder="собака, лабрадор" className="field" />
               </label>
-
-              <label className={labelClass}>
+              <label className="field-label">
                 Вік
-                <input type="text" required value={age} onChange={(e) => setAge(e.target.value)} placeholder="3 роки" className={fieldClass} />
+                <input type="text" required value={age} onChange={(e) => setAge(e.target.value)} placeholder="3 роки" className="field" />
               </label>
-
-              <label className={labelClass}>
-                Вага <span className="normal-case text-[10px] font-normal text-[var(--muted-col)]">— необов&apos;язково</span>
-                <input type="text" value={weight} onChange={(e) => setWeight(e.target.value)} placeholder="4.2 кг" className={fieldClass} />
+              <label className="field-label">
+                Вага
+                <input type="text" value={weight} onChange={(e) => setWeight(e.target.value)} placeholder="4.2 кг" className="field" />
               </label>
             </div>
           </motion.section>
 
           <motion.section variants={staggerItem} className={sectionClass}>
-            <h3 className={sectionTitleClass}>Прийом</h3>
-            <div className={sectionGridClass}>
-              <label className={labelClass}>
-                Дата
-                <input type="date" required value={date} onChange={(e) => setDate(e.target.value)} className={dateFieldClass} />
-              </label>
+            <h3 className="mb-3 text-[17px] font-semibold">Прийом</h3>
+            <div className="flex flex-col gap-5">
+              <div className="grid grid-cols-2 gap-4">
+                {/* inline-flex: iOS Safari інакше не центрує дату/час по вертикалі */}
+                <label className="field-label">
+                  Дата
+                  <input type="date" required value={date} onChange={(e) => setDate(e.target.value)} className="field !inline-flex items-center" />
+                </label>
+                <label className="field-label">
+                  Початок
+                  <input type="time" required value={start} onChange={(e) => setStart(e.target.value)} className="field !inline-flex items-center" />
+                </label>
+              </div>
 
-              <label className={labelClass}>
-                Час початку
-                <input type="time" required value={start} onChange={(e) => setStart(e.target.value)} className={dateFieldClass} />
-              </label>
-
-              <label className={labelClass}>
-                Тривалість
-                <select value={duration} onChange={(e) => setDuration(e.target.value)} required className={fieldClass}>
-                  {DURATIONS.map((d) => (
-                    <option key={d.value} value={d.value}>{d.label}</option>
+              <div>
+                <div className="mb-2 flex items-center justify-between text-[13px]">
+                  <span className="font-medium text-[var(--ink-2)]">Тривалість</span>
+                  <span className="text-[var(--muted-col)]">до {timeFromMinutes(endMins)}</span>
+                </div>
+                <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6" role="group" aria-label="Тривалість">
+                  {durationOptions.map((d) => (
+                    <button
+                      key={d.value}
+                      type="button"
+                      aria-pressed={duration === d.value}
+                      onClick={() => setDuration(d.value)}
+                      className={`pill !px-2 ${duration === d.value ? "pill-dark" : "pill-white"}`}
+                    >
+                      {d.label}
+                    </button>
                   ))}
-                </select>
-              </label>
+                </div>
+              </div>
 
-              <label className={labelClass}>
-                Відповідальний лікар
-                <select value={doctor} onChange={(e) => setDoctor(e.target.value)} required className={fieldClass}>
-                  {DOCTORS.map((d) => <option key={d} value={d}>{doctorShortName(d)}</option>)}
-                </select>
-              </label>
+              <div>
+                <div className="mb-2 text-[13px] font-medium text-[var(--ink-2)]">Відповідальний лікар</div>
+                <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6" role="group" aria-label="Відповідальний лікар">
+                  {DOCTORS.map((d) => {
+                    const active = doctor === d
+                    return (
+                      <button
+                        key={d}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setDoctor(d)}
+                        className={`pill !gap-1.5 !px-2 ${active ? "pill-dark" : "pill-white"}`}
+                      >
+                        <span className="size-2.5 rounded-full" style={{ background: doctorColor(d).border }} />
+                        {doctorShortName(d)}
+                      </button>
+                    )
+                  })}
+                </div>
+                {conflict && (
+                  <p role="status" className="mt-2.5 flex items-start gap-2 rounded-[16px] bg-[var(--amber-bg)] px-3.5 py-3 text-[14px] leading-snug text-[var(--ink)]">
+                    <TriangleAlert className="mt-px size-[17px] shrink-0 text-[var(--amber)]" />
+                    <span>
+                      {doctorShortName(doctor)} вже має запис {conflict.start}–{conflict.end}: {conflict.pet}, {conflict.client}. Зберегти все одно можна.
+                    </span>
+                  </p>
+                )}
+              </div>
 
               {/* key міняється при відкритті іншого запису (id) — ServicePicker
                   ремоунтиться й лінивий ініціалізатор operationsOpen перечитує вже
                   заповнений services (форма заповнює його після відкриття). */}
-              <div className="md:col-span-2">
-                <ServicePicker key={pickerKey} services={services} setServices={setServices} />
-              </div>
+              <ServicePicker key={pickerKey} services={services} setServices={setServices} />
 
-              <div className="flex min-w-0 w-full flex-col gap-2.5 md:col-span-2">
-                <span className="text-[11px] font-bold uppercase tracking-[0.4px] text-[var(--muted-col)]">
-                  Статус
-                </span>
-                <div className="grid grid-cols-4 gap-1.5">
-                  {STATUSES.map((s) => {
-                    const active = status === s
-                    const style = statusStyle(s)
-                    return (
-                      <button
-                        key={s}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => setStatus(s)}
-                        className={[
-                          "min-w-0 truncate rounded-full border px-1.5 py-2 text-center text-[11px] font-semibold tracking-tight whitespace-nowrap transition active:scale-[0.97] sm:text-[12px]",
-                          active
-                            ? "border-transparent shadow-sm"
-                            : "glass border-transparent text-[var(--ink-2)]",
-                        ].join(" ")}
-                        style={active ? { background: style.bg, color: style.text } : undefined}
-                      >
-                        {s}
-                      </button>
-                    )
-                  })}
+              <div>
+                <div className="mb-2 text-[13px] font-medium text-[var(--ink-2)]">Статус</div>
+                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4" role="group" aria-label="Статус">
+                  {STATUSES.map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      aria-pressed={status === s}
+                      onClick={() => setStatus(s)}
+                      className={`pill !px-2 ${status === s ? "pill-dark" : "pill-white"}`}
+                    >
+                      <StatusMark status={s} />
+                      {s}
+                    </button>
+                  ))}
                 </div>
               </div>
 
               {/* Нагадування вмикає дві розсилки (cron + Edge Functions):
                   push лікарю за 5 хв (send-reminders) і Telegram клієнту за
                   2 год (send-client-reminders). Увімкнено за замовчуванням. */}
-              <label className="flex w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl border border-[var(--lg-border)] bg-white/55 px-3 py-2.5 md:col-span-2">
-                <span className="flex min-w-0 flex-col">
-                  <span className="text-[13px] font-semibold text-[var(--ink)]">Нагадати про прийом</span>
-                  <span className="text-[11px] font-normal text-[var(--muted-col)]">Клієнту — за 2 год у Telegram, лікарю — за 5 хв</span>
+              <label className="relative flex min-h-14 cursor-pointer items-center justify-between gap-3 rounded-[20px] bg-[var(--raised)] px-4 py-3">
+                <span className="min-w-0">
+                  <span className="block text-[15px] font-medium text-[var(--ink)]">Нагадати про прийом</span>
+                  <span className="mt-0.5 block text-[13px] text-[var(--muted-col)]">Клієнту за 2 години в Telegram, лікарю за 5 хв</span>
                 </span>
                 <input
                   type="checkbox"
+                  role="switch"
                   checked={remind}
                   onChange={(e) => setRemind(e.target.checked)}
-                  className="h-5 w-5 shrink-0 accent-[var(--teal)]"
+                  className="peer sr-only"
                 />
+                <span className="relative h-7 w-12 shrink-0 rounded-full bg-[var(--uv-gray-300)] transition-colors after:absolute after:left-[3px] after:top-[3px] after:size-[22px] after:rounded-full after:bg-white after:transition-transform peer-checked:bg-[var(--mint-2)] peer-checked:after:translate-x-5 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2" />
               </label>
             </div>
           </motion.section>
 
           <motion.section variants={staggerItem} className={sectionClass}>
-            <h3 className={sectionTitleClass}>Оплата і коментар</h3>
-            <div className={sectionGridClass}>
+            <h3 className="mb-3 text-[17px] font-semibold">Оплата і коментар</h3>
+            <div className="flex flex-col gap-4">
               {canEditPrice && (
-                <label className={labelClass}>
-                  Ціна (₴) <span className="normal-case text-[10px] font-normal text-[var(--muted-col)]">— необов&apos;язково</span>
-                  <input type="number" min={0} step={1} value={price} onChange={(e) => setPrice(e.target.value)} placeholder="0" className={fieldClass} />
+                <label className="field-label">
+                  <span>Ціна, ₴ {optional}</span>
+                  <input type="number" inputMode="numeric" min={0} step={1} value={price} onChange={(e) => setPrice(e.target.value)} placeholder="0" className="field" />
                 </label>
               )}
-
-              <label className={`${labelClass} md:col-span-2`}>
-                Коментар
+              <label className="field-label">
+                <span>Коментар {optional}</span>
                 <textarea
                   rows={3}
                   value={comment}
                   onChange={(e) => setComment(e.target.value)}
-                  placeholder="Коротка примітка"
-                  className="h-auto min-h-[80px] w-full resize-y rounded-xl border border-[var(--lg-border)] bg-white/55 px-3 py-3 text-[15px] font-medium text-[var(--ink)] outline-none transition focus:border-[var(--teal)] focus:ring-2 focus:ring-[var(--teal)]/10 md:min-h-[96px]"
+                  placeholder="Особливості тварини, побажання власника"
+                  className="field !h-auto min-h-[92px] resize-y py-3"
                 />
               </label>
             </div>
           </motion.section>
         </motion.form>
 
-        {/* Actions — фіксований футер поза скрол-областю форми */}
+        {/* Футер поза скрол-областю: помилка видна поруч із кнопкою збереження,
+            навіть коли форма прокручена до кінця. */}
         <div
-          className="grid min-w-0 shrink-0 grid-cols-2 gap-3 border-t border-[var(--lg-border)] bg-white/40 px-4 pt-4 md:px-6 md:py-4"
-          style={{ paddingBottom: "max(env(safe-area-inset-bottom), 1rem)" }}
+          className="shrink-0 border-t border-[var(--line)] px-3 pt-3 md:px-4"
+          style={{ paddingBottom: "max(env(safe-area-inset-bottom), 14px)" }}
         >
-          <button
-            type="button"
-            onClick={onClose}
-            className="h-11 rounded-xl border border-[var(--line)] bg-[var(--paper)] text-[14px] font-semibold text-[var(--ink-2)] transition-transform active:scale-[0.98] md:h-12 md:rounded-2xl"
-          >
-            Закрити
-          </button>
-          <button
-            type="submit"
-            form="appointment-form"
-            disabled={saving}
-            className="h-11 rounded-xl bg-[var(--teal)] text-[14px] font-semibold text-[var(--on-teal)] transition-all hover:bg-[var(--teal-dark)] active:scale-[0.98] disabled:opacity-60 md:h-12 md:rounded-2xl md:shadow-lg md:shadow-black/15"
-          >
-            {saving ? "Зберігаю…" : "Зберегти"}
-          </button>
+          <AnimatePresence>
+            {formError && (
+              <motion.p
+                role="alert"
+                variants={fadeInUp}
+                initial="hidden"
+                animate="visible"
+                exit="exit"
+                className="mb-3 rounded-[16px] bg-[var(--red-bg)] px-4 py-3 text-[14px] font-medium text-[var(--red)]"
+              >
+                {formError}
+              </motion.p>
+            )}
+          </AnimatePresence>
+          <div className="flex gap-2">
+            <button type="button" onClick={onClose} className="pill !min-h-12">
+              Закрити
+            </button>
+            <button type="submit" form="appointment-form" disabled={saving} className="pill pill-dark !min-h-12 flex-1">
+              {saving ? "Зберігаю…" : "Зберегти запис"}
+            </button>
+          </div>
         </div>
       </SheetContent>
     </Sheet>

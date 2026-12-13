@@ -2,8 +2,8 @@
 
 import { useState, useMemo } from "react"
 import { PRICE_LIST, type PriceCategory } from "@/lib/price-list"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
+import { EmptyState, Highlight, PageHeader, Pills, SearchField } from "@/components/kit"
+import { SearchX } from "lucide-react"
 
 function norm(s: string) {
   return s.trim().toLowerCase()
@@ -32,100 +32,70 @@ function filterPrice(query: string): PriceCategory[] {
   }).filter((cat) => cat.items.length > 0)
 }
 
+const TINTS = ["tint-lav", "tint-rose", "tint-sky", "tint-mint", "tint-sand"]
+const ALL = "all"
+const CATEGORIES = [
+  { key: ALL, label: "Усе" },
+  ...PRICE_LIST.map((c) => ({ key: c.title, label: c.title })),
+]
+
 export default function PricePage() {
   const [query, setQuery] = useState("")
-  const filtered = useMemo(() => filterPrice(query), [query])
-
-  const totalItems = useMemo(
-    () => filtered.reduce((sum, c) => sum + c.items.length, 0),
-    [filtered]
-  )
+  const [category, setCategory] = useState(ALL)
+  // Пошук іде по всьому прайсу, навіть якщо обрано категорію: людина шукає
+  // послугу, а не місце, де вона лежить.
+  const filtered = useMemo(() => {
+    if (norm(query)) return filterPrice(query)
+    return category === ALL ? PRICE_LIST : PRICE_LIST.filter((c) => c.title === category)
+  }, [query, category])
 
   return (
-    <div className="pb-6 md:flex md:flex-col md:gap-5 md:px-0 md:pt-0">
-      {/* Header */}
-      <header className="px-4 pt-4 pb-3 md:desktop-page-header md:px-6 md:py-5">
-        <h1 className="text-[22px] font-bold text-[var(--ink)] md:text-[28px]">
-          Прайс
-        </h1>
-      </header>
+    <div className="flex flex-col gap-2.5 md:gap-4">
+      <PageHeader light="Прайс" strong="клініки" />
+      <SearchField value={query} onChange={setQuery} placeholder="Назва послуги" />
+      {!norm(query) && (
+        <Pills items={CATEGORIES} value={category} onChange={setCategory} label="Категорія" className="-mx-4 px-4 md:mx-0 md:flex-wrap md:px-0" />
+      )}
 
-      {/* Search */}
-      <div className="px-4 mb-4 md:mb-0 md:px-0">
-        <div className="relative">
-          <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--muted-col)] pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" />
-          </svg>
-          <Input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Пошук послуги…"
-            autoComplete="off"
-            autoCorrect="off"
-            spellCheck={false}
-            className="search-field h-11 rounded-xl pl-10 pr-10 text-[14px] text-[var(--ink)] focus-visible:ring-0 md:h-12 md:rounded-2xl"
-          />
-          {query && (
-            <button type="button" aria-label="Очистити" onClick={() => setQuery("")} className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-[var(--muted-col)] text-white flex items-center justify-center">
-              <svg viewBox="0 0 24 24" className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* List */}
-      {totalItems === 0 ? (
-        <div className="glass mx-4 rounded-2xl py-8 text-center text-[14px] text-[var(--muted-col)] md:mx-0">
-          Нічого не знайдено.
-        </div>
+      {filtered.length === 0 ? (
+        <EmptyState icon={<SearchX className="size-6" />} title="Такої послуги немає" text="Спробуйте іншу назву або частину слова." />
       ) : (
-        <div className="flex flex-col gap-4 px-4 md:grid md:grid-cols-2 md:items-start md:gap-5 md:px-0 xl:grid-cols-3">
+        <div className="gap-4 md:columns-2 xl:columns-3">
           {filtered.map((cat) => (
-            <Card
+            <section
               key={cat.title}
-              className="glass-hover gap-0 rounded-2xl py-0"
+              className={`${TINTS[PRICE_LIST.findIndex((c) => c.title === cat.title) % TINTS.length]} mb-2.5 break-inside-avoid rounded-[26px] p-2 md:mb-4`}
             >
-              <CardHeader className="border-b border-[var(--lg-border)] bg-[var(--lg-fill-soft)] px-4 py-3">
-                <CardTitle className="text-[14px] font-semibold text-[var(--ink)]">{cat.title}</CardTitle>
-                {cat.subtitle && (
-                  <p className="mt-0.5 text-[12px] font-normal text-[var(--muted-col)]">{cat.subtitle}</p>
-                )}
-              </CardHeader>
-
-              <CardContent className="px-0">
-              <ul>
+              <div className="px-3 pb-3 pt-2.5">
+                <h2 className="text-[18px] font-semibold leading-tight text-[var(--ink)]">{cat.title}</h2>
+                {cat.subtitle && <p className="mt-1 text-[13px] text-[var(--ink-2)]">{cat.subtitle}</p>}
+              </div>
+              <ul className="rounded-[20px] bg-[var(--raised)] px-4">
                 {cat.items.map((item) => (
-                  <li
-                    key={item.name}
-                    className="border-b border-[var(--line)] px-4 py-3.5 last:border-b-0"
-                  >
-                    <div className="flex items-baseline justify-between gap-3">
-                      <span className="min-w-0 text-[15px] font-medium leading-snug text-[var(--ink-2)]">{item.name}</span>
+                  <li key={item.name} className="border-b border-[var(--line)] py-3.5 last:border-b-0">
+                    <div className="flex items-baseline justify-between gap-4">
+                      <span className="min-w-0 text-[15px] leading-snug text-[var(--ink)]">
+                        <Highlight text={item.name} query={query} />
+                      </span>
                       {item.price && (
-                        <span className="shrink-0 text-[15px] font-semibold tabular-nums text-[var(--ink)]">{item.price}</span>
+                        <span className="shrink-0 text-[16px] font-semibold text-[var(--ink)]">{item.price}</span>
                       )}
                     </div>
-
                     {item.tiers && (
-                      <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5">
+                      <div className="mt-2.5 grid grid-cols-2 gap-1.5">
                         {item.tiers.map((t) => (
-                          <div key={t.label} className="flex items-baseline justify-between gap-2">
-                            <span className="text-[12px] text-[var(--muted-col)]">{t.label}</span>
-                            <span className="shrink-0 text-[12px] font-semibold tabular-nums text-[var(--ink)]">{t.price}</span>
+                          <div key={t.label} className="flex flex-wrap items-baseline justify-between gap-x-2 rounded-[12px] bg-[var(--surface)] px-3 py-2">
+                            <span className="text-[13px] text-[var(--ink-2)]">{t.label}</span>
+                            <span className="text-[14px] font-semibold text-[var(--ink)]">{t.price}</span>
                           </div>
                         ))}
                       </div>
                     )}
-
-                    {item.note && (
-                      <p className="mt-2 text-[11px] font-medium text-amber-700">{item.note}</p>
-                    )}
+                    {item.note && <p className="mt-2 text-[13px] text-[var(--amber)]">{item.note}</p>}
                   </li>
                 ))}
               </ul>
-              </CardContent>
-            </Card>
+            </section>
           ))}
         </div>
       )}

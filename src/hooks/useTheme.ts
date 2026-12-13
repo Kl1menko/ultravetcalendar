@@ -13,7 +13,7 @@ function applyTheme(theme: Theme) {
   root.classList.toggle("dark", theme === "dark")
   // Синхронізуємо <meta name="theme-color"> зі статус-баром PWA.
   const meta = document.querySelector('meta[name="theme-color"]')
-  if (meta) meta.setAttribute("content", theme === "dark" ? "#0d0d0f" : "#fafafa")
+  if (meta) meta.setAttribute("content", theme === "dark" ? "#0d0f12" : "#ffffff")
 }
 
 // ─── Зовнішнє сховище теми для useSyncExternalStore ──────────────────────────

@@ -1,14 +1,12 @@
 "use client"
 
 import { FormEvent, useMemo, useState } from "react"
-import { BarChart3, ChevronRight, KeyRound, LogOut, Save, Shield } from "lucide-react"
+import { BarChart3, Cat, ChevronRight, Dog, LogOut, Shield } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 
 import { useCalendarContext } from "@/context/calendar"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
+import { PageHeader } from "@/components/kit"
 import NotificationsCard from "@/components/NotificationsCard"
 import ThemeToggle from "@/components/ThemeToggle"
 import { rabiesCounts } from "@/lib/analytics"
@@ -47,25 +45,33 @@ function RabiesPeriod({
   data: { cats: number; dogs: number; other: number; total: number }
 }) {
   return (
-    <div className="rounded-lg bg-[var(--teal-light)] px-3 py-2">
-      <div className="flex items-baseline justify-between">
-        <span className="text-[13px] text-[var(--teal-dark)]">{label}</span>
-        <span className="text-[22px] font-bold text-[var(--ink)]">{data.total}</span>
+    <div className="rounded-[18px] bg-[var(--raised)] p-4">
+      <div className="flex items-end justify-between">
+        <span className="text-[14px] text-[var(--ink-2)]">{label}</span>
+        <span className="num text-[30px] text-[var(--ink)]">{data.total}</span>
       </div>
-      <div className="mt-1.5 flex items-center gap-3 text-[12px] text-[var(--teal-dark)]">
-        <span>
-          🐱 Коти: <span className="font-semibold text-[var(--ink)]">{data.cats}</span>
-        </span>
-        <span>
-          🐶 Собаки: <span className="font-semibold text-[var(--ink)]">{data.dogs}</span>
-        </span>
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px] text-[var(--ink-2)]">
+        <span className="flex items-center gap-1.5"><Cat className="size-4" />Коти <b className="font-semibold text-[var(--ink)]">{data.cats}</b></span>
+        <span className="flex items-center gap-1.5"><Dog className="size-4" />Собаки <b className="font-semibold text-[var(--ink)]">{data.dogs}</b></span>
         {data.other > 0 && (
-          <span>
-            Без виду: <span className="font-semibold text-[var(--ink)]">{data.other}</span>
-          </span>
+          <span>Без виду <b className="font-semibold text-[var(--ink)]">{data.other}</b></span>
         )}
       </div>
     </div>
+  )
+}
+
+type FormMessage = { ok: boolean; text: string } | null
+
+function FormStatus({ message }: { message: FormMessage }) {
+  if (!message) return null
+  return (
+    <p
+      role={message.ok ? "status" : "alert"}
+      className={`text-[14px] font-medium ${message.ok ? "text-[var(--green)]" : "text-[var(--red)]"}`}
+    >
+      {message.text}
+    </p>
   )
 }
 
@@ -87,8 +93,8 @@ export default function ProfilePage() {
   const [nameDraft, setNameDraft] = useState<string | null>(null)
   const [newPassword, setNewPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
-  const [nameMessage, setNameMessage] = useState("")
-  const [passwordMessage, setPasswordMessage] = useState("")
+  const [nameMessage, setNameMessage] = useState<FormMessage>(null)
+  const [passwordMessage, setPasswordMessage] = useState<FormMessage>(null)
   const [savingName, setSavingName] = useState(false)
   const [savingPassword, setSavingPassword] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
@@ -116,12 +122,12 @@ export default function ProfilePage() {
     const trimmedName = (nameDraft ?? displayName).trim()
 
     if (!trimmedName) {
-      setNameMessage("Вкажіть ім'я для відображення.")
+      setNameMessage({ ok: false, text: "Вкажіть ім'я для відображення." })
       return
     }
 
     setSavingName(true)
-    setNameMessage("")
+    setNameMessage(null)
 
     const { error } = await supabase.auth.updateUser({
       data: { display_name: trimmedName },
@@ -129,34 +135,34 @@ export default function ProfilePage() {
 
     setSavingName(false)
     if (error) {
-      setNameMessage(error.message)
+      setNameMessage({ ok: false, text: error.message })
       return
     }
 
     setNameDraft(trimmedName)
-    setNameMessage("Ім'я оновлено.")
+    setNameMessage({ ok: true, text: "Ім'я оновлено." })
   }
 
   async function handlePasswordSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
     if (newPassword.length < 6) {
-      setPasswordMessage("Пароль має містити щонайменше 6 символів.")
+      setPasswordMessage({ ok: false, text: "Пароль має містити щонайменше 6 символів." })
       return
     }
 
     if (newPassword !== confirmPassword) {
-      setPasswordMessage("Паролі не збігаються.")
+      setPasswordMessage({ ok: false, text: "Паролі не збігаються." })
       return
     }
 
     setSavingPassword(true)
-    setPasswordMessage("")
+    setPasswordMessage(null)
 
     const { error } = await supabase.auth.updateUser({ password: newPassword })
 
     setSavingPassword(false)
-    setPasswordMessage(error ? error.message : "Пароль оновлено.")
+    setPasswordMessage(error ? { ok: false, text: error.message } : { ok: true, text: "Пароль оновлено." })
 
     if (!error) {
       setNewPassword("")
@@ -183,44 +189,43 @@ export default function ProfilePage() {
     : []
 
   return (
-    <div className="px-3.5 pt-3 md:flex md:flex-col md:gap-5 md:px-0 md:pt-0">
-      <header className="pb-4 md:desktop-page-header md:px-6 md:py-5">
-        <h1 className="text-xl font-bold tracking-tight text-[var(--ink)] md:text-[28px]">
-          Профіль
-        </h1>
-      </header>
+    <div className="flex flex-col gap-2.5 md:gap-4">
+      <PageHeader light="Мій" strong="профіль" />
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <div className="flex min-w-0 flex-col gap-4">
-        <section className="glass rounded-xl p-4 md:rounded-[24px] md:p-6">
-          <div className="flex items-center gap-4">
-            <div className="flex size-16 shrink-0 items-center justify-center rounded-full bg-[var(--teal)] text-[22px] font-bold text-[var(--on-teal)]">
+      <div className="grid grid-cols-1 items-start gap-2.5 md:gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="flex min-w-0 flex-col gap-2.5 md:gap-4">
+          <section className="aurora aurora-card flex items-center gap-4 overflow-hidden rounded-[26px] p-5 text-white md:p-6">
+            <div className="grid size-16 shrink-0 place-items-center rounded-full bg-white text-[22px] font-medium text-[#0a1046]">
               {initials(displayName)}
             </div>
             <div className="min-w-0">
-              <h2 className="truncate text-[20px] font-bold text-[var(--ink)]">{displayName}</h2>
-              <p className="truncate text-[14px] text-[var(--muted-col)]">{user?.email}</p>
-              <p className="mt-1 text-[13px] font-semibold text-[var(--teal-dark)]">
-                {roleLabel(role)}
-              </p>
+              <h2 className="truncate text-[22px] font-semibold leading-tight">{displayName}</h2>
+              <p className="mt-0.5 truncate text-[14px] text-white/85">{user?.email}</p>
+              <p className="mt-2 inline-flex rounded-full bg-white/20 px-3 py-1 text-[13px] font-medium">{roleLabel(role)}</p>
             </div>
-          </div>
+          </section>
 
-          {/* Статистика записів — лише для лікарів/head. Для адміна акаунт не
-              прив'язаний до лікаря, тож показники беззмістовні. */}
-          {!isAdmin && (
-            <div className="mt-5 grid gap-3 sm:grid-cols-3">
-              <div className="desktop-card-hover rounded-lg border border-[var(--line)] p-3 md:rounded-2xl md:p-4">
-                <div className="text-[12px] font-semibold text-[var(--muted-col)]">Всього записів</div>
-                <div className="mt-2 text-[26px] font-bold text-[var(--ink)]">{stats.total}</div>
+          {!currentDoctorName && !isAdmin && (
+            <p className="rounded-[20px] bg-[var(--amber-bg)] px-4 py-3 text-[14px] leading-relaxed text-[var(--amber)]">
+              Цей акаунт не прив’язано до лікаря. Зверніться до головного лікаря, щоб додати ваш email у налаштування доступу.
+            </p>
+          )}
+
+          {/* Статистика записів — лише для акаунтів, прив'язаних до лікаря:
+              для решти показники завжди були б нульовими. */}
+          {!isAdmin && currentDoctorName && (
+            <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4 md:gap-4">
+              <div className="tint-lav flex min-h-[108px] flex-col justify-between rounded-[26px] p-4 md:p-5">
+                <span className="text-[14px] text-[var(--ink-2)]">Моїх записів</span>
+                <span className="num text-[32px] text-[var(--ink)]">{stats.total}</span>
               </div>
-              <div className="desktop-card-hover rounded-lg border border-[var(--line)] p-3 md:rounded-2xl md:p-4">
-                <div className="text-[12px] font-semibold text-[var(--muted-col)]">Цього місяця</div>
-                <div className="mt-2 text-[26px] font-bold text-[var(--ink)]">{stats.thisMonth}</div>
+              <div className="tint-sky flex min-h-[108px] flex-col justify-between rounded-[26px] p-4 md:p-5">
+                <span className="text-[14px] text-[var(--ink-2)]">Цього місяця</span>
+                <span className="num text-[32px] text-[var(--ink)]">{stats.thisMonth}</span>
               </div>
-              <div className="desktop-card-hover rounded-lg border border-[var(--line)] p-3 md:rounded-2xl md:p-4 min-w-0">
-                <div className="text-[12px] font-semibold text-[var(--muted-col)]">Топ послуга</div>
-                <div className="mt-2 truncate text-[15px] font-bold text-[var(--ink)]">{stats.service}</div>
+              <div className="tint-mint col-span-2 flex min-w-0 flex-col justify-between gap-3 rounded-[26px] p-4 md:p-5">
+                <span className="text-[14px] text-[var(--ink-2)]">Найчастіша послуга</span>
+                <span className="text-[20px] font-semibold leading-tight text-[var(--ink)]">{stats.service}</span>
               </div>
             </div>
           )}
@@ -228,112 +233,105 @@ export default function ProfilePage() {
           {/* Послуги зі сказу по всій клініці (усіма лікарями разом), розбиті на
               котів і собак. Для адміна ховаємо разом з рештою показників. */}
           {!isAdmin && (
-            <div className="mt-4 rounded-lg border border-[var(--line)] p-3 md:rounded-2xl md:p-4">
-              <div className="text-[12px] font-semibold text-[var(--muted-col)]">
-                Зроблено послуг зі Сказу
-              </div>
-              <div className="mt-2 grid gap-3 sm:grid-cols-2">
+            <section className="tint-rose rounded-[26px] p-2">
+              <h2 className="px-3 pb-3 pt-2.5 text-[18px] font-semibold text-[var(--ink)]">
+                Сказ <span className="text-[14px] font-normal text-[var(--ink-2)]">по всій клініці</span>
+              </h2>
+              <div className="grid gap-2 sm:grid-cols-2">
                 <RabiesPeriod label="За тиждень" data={rabies.week} />
                 <RabiesPeriod label="За місяць" data={rabies.month} />
               </div>
-            </div>
+            </section>
           )}
-
-          {!currentDoctorName && (
-            <p className="mt-3 rounded-lg bg-[var(--teal-light)] px-3 py-2 text-[13px] text-[var(--teal-dark)]">
-              Цей акаунт не прив’язано до лікаря. Зверніться до головного лікаря, щоб додати ваш email у налаштування доступу.
-            </p>
-          )}
-        </section>
 
           {managementLinks.length > 0 && (
-            <section className="glass rounded-xl p-4 md:rounded-[24px] md:p-6">
-              <h2 className="text-[17px] font-semibold text-[var(--ink)]">Керування</h2>
-              <div className="mt-3 flex flex-col gap-2">
-                {managementLinks.map((link) => (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    className="desktop-card-hover flex items-center gap-3 rounded-lg border border-[var(--line)] px-3.5 py-3 transition-colors hover:border-[var(--lg-border-strong)] md:rounded-2xl"
-                  >
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[var(--teal-light)] text-[var(--teal-dark)]">
-                      <link.icon className="size-[18px]" strokeWidth={1.8} />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-[14px] font-medium text-[var(--ink)]">{link.label}</span>
-                      <span className="block truncate text-[12px] text-[var(--muted-col)]">{link.desc}</span>
-                    </span>
-                    <ChevronRight className="size-4 shrink-0 text-[var(--muted-col)]" />
-                  </Link>
-                ))}
-              </div>
+            <section className="grid gap-2.5 sm:grid-cols-2 md:gap-4">
+              {managementLinks.map((link, i) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className={`${i === 0 ? "tint-sky" : "tint-sand"} flex items-center gap-3 rounded-[26px] p-4 transition-transform active:scale-[0.98] md:p-5`}
+                >
+                  <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[var(--raised)] text-[var(--ink)]">
+                    <link.icon className="size-5" strokeWidth={1.8} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[16px] font-semibold text-[var(--ink)]">{link.label}</span>
+                    <span className="block text-[13px] leading-snug text-[var(--ink-2)]">{link.desc}</span>
+                  </span>
+                  <ChevronRight className="size-5 shrink-0 text-[var(--ink-2)]" />
+                </Link>
+              ))}
             </section>
           )}
 
           <NotificationsCard authorName={displayName} />
         </div>
 
-        <section className="glass rounded-xl p-4 md:rounded-[24px] md:p-6">
-          <h2 className="text-[17px] font-bold text-[var(--ink)]">Акаунт</h2>
-
-          <div className="mt-4 border-b border-[var(--line)] pb-5">
+        <div className="flex min-w-0 flex-col gap-2.5 md:gap-4">
+          <section className="bento p-5 md:p-6">
+            <h2 className="mb-4 text-[18px] font-semibold text-[var(--ink)]">Оформлення</h2>
             <ThemeToggle />
-          </div>
+          </section>
 
-          <form className="mt-5 space-y-3" onSubmit={handleNameSubmit}>
-            <div className="space-y-1.5">
-              <Label htmlFor="display-name">Ім’я відображення</Label>
-              <Input
-                id="display-name"
-                value={nameDraft ?? displayName}
-                onChange={(event) => setNameDraft(event.target.value)}
-                placeholder="Остап (головний лікар)"
-              />
-            </div>
-            <Button className="w-full" disabled={savingName} type="submit">
-              <Save />
-              {savingName ? "Збереження..." : "Зберегти ім’я"}
-            </Button>
-            {nameMessage && <p className="text-[13px] text-[var(--muted-col)]">{nameMessage}</p>}
-          </form>
+          <section className="bento p-5 md:p-6">
+            <h2 className="mb-4 text-[18px] font-semibold text-[var(--ink)]">Ім’я</h2>
+            <form className="flex flex-col gap-3" onSubmit={handleNameSubmit}>
+              <label className="field-label">
+                Як вас бачать колеги
+                <input
+                  value={nameDraft ?? displayName}
+                  onChange={(event) => setNameDraft(event.target.value)}
+                  autoComplete="name"
+                  className="field"
+                />
+              </label>
+              <FormStatus message={nameMessage} />
+              <button
+                type="submit"
+                className="pill pill-dark w-full"
+                disabled={savingName || nameDraft === null || nameDraft.trim() === displayName}
+              >
+                {savingName ? "Зберігаю…" : "Зберегти ім’я"}
+              </button>
+            </form>
+          </section>
 
-          <form className="mt-5 space-y-3 border-t border-[var(--line)] pt-5" onSubmit={handlePasswordSubmit}>
-            <div className="space-y-1.5">
-              <Label htmlFor="new-password">Новий пароль</Label>
-              <Input
-                id="new-password"
-                type="password"
-                value={newPassword}
-                onChange={(event) => setNewPassword(event.target.value)}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="confirm-password">Підтвердження</Label>
-              <Input
-                id="confirm-password"
-                type="password"
-                value={confirmPassword}
-                onChange={(event) => setConfirmPassword(event.target.value)}
-              />
-            </div>
-            <Button className="w-full" disabled={savingPassword} type="submit" variant="outline">
-              <KeyRound />
-              {savingPassword ? "Оновлення..." : "Оновити пароль"}
-            </Button>
-            {passwordMessage && <p className="text-[13px] text-[var(--muted-col)]">{passwordMessage}</p>}
-          </form>
+          <section className="bento p-5 md:p-6">
+            <h2 className="mb-4 text-[18px] font-semibold text-[var(--ink)]">Пароль</h2>
+            <form className="flex flex-col gap-3" onSubmit={handlePasswordSubmit}>
+              <label className="field-label">
+                Новий пароль, від 6 символів
+                <input
+                  type="password"
+                  value={newPassword}
+                  autoComplete="new-password"
+                  onChange={(event) => setNewPassword(event.target.value)}
+                  className="field"
+                />
+              </label>
+              <label className="field-label">
+                Новий пароль ще раз
+                <input
+                  type="password"
+                  value={confirmPassword}
+                  autoComplete="new-password"
+                  onChange={(event) => setConfirmPassword(event.target.value)}
+                  className="field"
+                />
+              </label>
+              <FormStatus message={passwordMessage} />
+              <button type="submit" className="pill pill-dark w-full" disabled={savingPassword || !newPassword}>
+                {savingPassword ? "Оновлюю…" : "Змінити пароль"}
+              </button>
+            </form>
+          </section>
 
-          <Button
-            className="mt-5 w-full"
-            disabled={signingOut}
-            onClick={handleSignOut}
-            type="button"
-            variant="destructive"
-          >
-            <LogOut />
-            {signingOut ? "Вихід..." : "Вийти"}
-          </Button>
-        </section>
+          <button type="button" className="pill pill-danger w-full" disabled={signingOut} onClick={handleSignOut}>
+            <LogOut className="size-[18px]" />
+            {signingOut ? "Виходжу…" : "Вийти з акаунта"}
+          </button>
+        </div>
       </div>
     </div>
   )

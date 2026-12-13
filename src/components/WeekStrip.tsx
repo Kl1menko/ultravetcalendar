@@ -6,11 +6,16 @@ import { isoDate, formatTitle } from "@/lib/utils-app"
 type Props = {
   selectedDate: Date
   onSelectDate: (date: Date) => void
+  /** Кількість записів за датою (ISO) — індикатор завантаженості дня. */
+  countByDate: Map<string, number>
 }
 
-const DAY_NAMES = ["НД", "ПН", "ВТ", "СР", "ЧТ", "ПТ", "СБ"]
+// 1 крапка — до 3 записів, 2 — до 6, 3 — більше.
+const loadDots = (count: number) => (count === 0 ? 0 : count <= 3 ? 1 : count <= 6 ? 2 : 3)
 
-export default function WeekStrip({ selectedDate, onSelectDate }: Props) {
+const DAY_NAMES = ["Нд", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"]
+
+export default function WeekStrip({ selectedDate, onSelectDate, countByDate }: Props) {
   const stripRef = useRef<HTMLDivElement>(null)
 
   const today = new Date()
@@ -38,56 +43,44 @@ export default function WeekStrip({ selectedDate, onSelectDate }: Props) {
   }, [selectedDate])
 
   return (
-    <div className="shrink-0 px-4 pt-3 pb-2 overflow-x-auto scrollbar-hide md:overflow-x-visible md:px-0 md:pt-5">
-      <div ref={stripRef} className="flex gap-1.5 min-w-max md:min-w-0 md:gap-2">
+    <div className="scrollbar-hide shrink-0 overflow-x-auto px-4 py-2.5 md:overflow-x-visible md:px-0 md:py-4">
+      <div ref={stripRef} className="flex min-w-max gap-1.5 md:min-w-0">
         {days.map((d) => {
           const iso = isoDate(d)
           const isSelected = iso === isoDate(selectedDate)
           const isTodayDay = iso === isoDate(today)
+          const isSunday = d.getDay() === 0
+          const count = countByDate.get(iso) ?? 0
 
           return (
             <button
               key={iso}
               type="button"
               data-selected={isSelected}
-              aria-label={formatTitle(d)}
+              aria-pressed={isSelected}
+              aria-label={`${formatTitle(d)}, записів: ${count}`}
               onClick={() => {
                 const nd = new Date(d)
                 nd.setHours(0, 0, 0, 0)
                 onSelectDate(nd)
               }}
               className={[
-                "flex flex-col items-center gap-[2px] min-w-[52px] py-2 px-2 rounded-2xl border cursor-pointer transition-all duration-150 active:scale-95 select-none md:min-w-0 md:flex-1 md:py-2.5",
+                "flex h-[66px] w-[50px] cursor-pointer select-none flex-col items-center justify-center rounded-[20px] transition-[background-color,transform] duration-150 active:scale-95 md:w-auto md:min-w-0 md:flex-1",
                 isSelected
-                  ? "bg-[var(--teal)] border-[var(--teal)] shadow-sm"
+                  ? "bg-[var(--teal)] text-[var(--on-teal)]"
                   : isTodayDay
-                  ? "glass-chip !border-[var(--teal)]"
-                  : "glass-chip",
+                  ? "tint-lav text-[var(--ink)]"
+                  : "bg-[var(--surface)] text-[var(--ink)] hover:bg-[var(--surface-hover)]",
               ].join(" ")}
             >
-              <span
-                className={[
-                  "text-[9px] font-bold uppercase tracking-[0.4px] leading-none",
-                  isSelected
-                    ? "text-[var(--on-teal)]/70"
-                    : isTodayDay
-                    ? "text-[var(--teal)]"
-                    : "text-[var(--muted-col)]",
-                ].join(" ")}
-              >
+              <span className={`text-[12px] leading-none ${isSelected ? "opacity-70" : isSunday ? "text-[var(--red)]" : "text-[var(--muted-col)]"}`}>
                 {DAY_NAMES[d.getDay()]}
               </span>
-              <span
-                className={[
-                  "text-[18px] font-bold leading-none",
-                  isSelected
-                    ? "text-[var(--on-teal)]"
-                    : isTodayDay
-                    ? "text-[var(--teal-dark)] font-bold"
-                    : "text-[var(--ink)]",
-                ].join(" ")}
-              >
-                {d.getDate()}
+              <span className="mt-1.5 text-[19px] font-semibold leading-none">{d.getDate()}</span>
+              <span className="mt-1.5 flex h-[5px] gap-[3px]" aria-hidden="true">
+                {Array.from({ length: loadDots(count) }, (_, i) => (
+                  <span key={i} className={`size-[5px] rounded-full ${isSelected ? "bg-[var(--on-teal)]" : "bg-[var(--lav-2)]"}`} />
+                ))}
               </span>
             </button>
           )

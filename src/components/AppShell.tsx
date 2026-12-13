@@ -3,9 +3,12 @@
 import { usePathname, useRouter } from "next/navigation"
 import Link from "next/link"
 import Image from "next/image"
+import { BarChart3, Bell, CalendarDays, LogOut, Plus, Search, Tag, UserRound, UsersRound } from "lucide-react"
 import { supabase } from "@/lib/supabase"
 import { canSeeClients, roleLabel } from "@/lib/doctors"
 import { useAuth } from "@/context/auth"
+import { PageLoader } from "@/components/Loader"
+import { useAppointmentsContext } from "@/context/appointments"
 import { useNoticesContext } from "@/context/notices"
 import { useModalsContext } from "@/context/modals"
 
@@ -13,49 +16,13 @@ type Props = {
   children: React.ReactNode
 }
 
-const CalendarIcon = () => (
-  <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
-    <path d="M8 2v4M16 2v4M4 9h16M5 5h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z"/>
-  </svg>
-)
-const ClientsIcon = () => (
-  <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
-    <path d="M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M9.5 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
-  </svg>
-)
-const AlertsIcon = () => (
-  <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
-    <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
-  </svg>
-)
-const PriceIcon = () => (
-  <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
-    <path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82Z"/><circle cx="7" cy="7" r="1.2"/>
-  </svg>
-)
-const AnalyticsIcon = () => (
-  <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
-    <path d="M18 20V10M12 20V4M6 20v-6"/>
-  </svg>
-)
-const ProfileIcon = () => (
-  <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
-    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
-  </svg>
-)
-const SearchIcon = () => (
-  <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-    <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
-  </svg>
-)
-const LogoutIcon = () => (
-  <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>
-  </svg>
-)
+// Сторінки, які без записів показали б нулі чи «порожньо». Календар сам тримає
+// лоадер усередині, щоб заголовок і дні лишались доступними.
+const NEEDS_APPOINTMENTS = ["/clients", "/analytics", "/profile", "/admin"]
 
 export default function AppShell({ children }: Props) {
   const pathname = usePathname()
+  const { loading } = useAppointmentsContext()
   const router = useRouter()
   const { user, role } = useAuth()
   const { alertsBadge } = useNoticesContext()
@@ -79,116 +46,92 @@ export default function AppShell({ children }: Props) {
   }
 
   const navItems = [
-    { href: "/calendar",  label: "Записи",      icon: <CalendarIcon /> },
-    { href: "/price", label: "Прайс", icon: <PriceIcon /> },
-    ...(showClients ? [{ href: "/clients", label: "Клієнти", icon: <ClientsIcon /> }] : []),
-    { href: "/alerts", label: "Сповіщення", icon: <AlertsIcon /> },
-    ...(showAnalytics ? [{ href: "/analytics", label: "Аналітика", icon: <AnalyticsIcon /> }] : []),
-    { href: "/profile",   label: "Профіль",     icon: <ProfileIcon /> },
+    { href: "/calendar", label: "Записи", icon: CalendarDays },
+    { href: "/price", label: "Прайс", icon: Tag },
+    ...(showClients ? [{ href: "/clients", label: "Клієнти", icon: UsersRound }] : []),
+    { href: "/alerts", label: "Сповіщення", icon: Bell },
+    ...(showAnalytics ? [{ href: "/analytics", label: "Аналітика", icon: BarChart3 }] : []),
+    { href: "/profile", label: "Профіль", icon: UserRound },
   ]
 
   const isCalendar = pathname === "/calendar"
+  const badgeText = alertsBadge > 9 ? "9+" : String(alertsBadge)
 
   return (
-    <div className="app-shell md:grid md:grid-cols-[280px_minmax(0,1fr)]">
+    <div className="app-shell dotted md:grid md:grid-cols-[264px_minmax(0,1fr)]">
       {/* ─── DESKTOP SIDEBAR ─────────────────────────────── */}
-      <aside className="glass app-sidebar hidden md:flex md:flex-col sticky top-0 w-[280px] border-y-0 border-l-0 px-5 py-5">
-        {/* Brand */}
-        <div className="glass mb-8 flex items-center gap-3 rounded-2xl p-2">
-          <div className="grid h-11 w-11 flex-shrink-0 place-items-center rounded-2xl bg-white shadow-lg shadow-black/10 ring-1 ring-[var(--teal-mid)]">
-            <Image src="/logo.svg" alt="UltraVet" width={30} height={32} style={{ width: "auto", height: "auto" }} unoptimized />
-          </div>
-          <div className="min-w-0">
-            <span className="block text-[17px] font-bold tracking-tight text-[var(--ink)]">UltraVet</span>
-          </div>
-        </div>
-
-        {/* New appt button */}
-        <button
-          onClick={openNewAppointment}
-          className="mb-3 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[var(--teal)] text-[14px] font-bold text-[var(--on-teal)] shadow-lg shadow-black/15 transition-all hover:-translate-y-0.5 hover:bg-[var(--teal-dark)] active:scale-[0.98]"
-        >
-          <span className="text-lg font-light leading-none">+</span>
-          Новий запис
-        </button>
-
-        {/* Search button */}
-        <button
-          onClick={openSearch}
-          className="glass glass-hover mb-7 flex h-11 w-full items-center gap-2 rounded-2xl px-3 text-[13px] font-semibold text-[var(--muted-col)] transition-colors hover:text-[var(--ink)]"
-        >
-          <SearchIcon />
-          Пошук…
-        </button>
-
-        {/* Nav */}
-        <nav className="flex flex-col gap-1.5">
-          {navItems.map((item) => {
-            const active = pathname === item.href
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`group relative flex h-11 items-center gap-3 rounded-2xl px-3 text-[13px] font-bold transition-all ${
-                  active
-                    ? "glass text-[var(--ink)] shadow-sm"
-                    : "text-[var(--muted-col)] hover:bg-white/40 hover:text-[var(--ink)]"
-                }`}
-              >
-                <span className={`grid h-8 w-8 place-items-center rounded-xl transition-colors ${active ? "bg-white/80 text-[var(--teal)] shadow-sm" : "bg-white/30 text-[var(--muted-col)] group-hover:bg-white/60 group-hover:text-[var(--teal)]"}`}>
-                  {item.icon}
-                </span>
-                {item.label}
-                {item.href === "/alerts" && alertsBadge > 0 && (
-                  <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
-                    {alertsBadge > 9 ? "9+" : alertsBadge}
-                  </span>
-                )}
-              </Link>
-            )
-          })}
-        </nav>
-
-        {/* Bottom user + logout */}
-        <div className="glass mt-auto rounded-2xl p-2">
-          <div className="mb-2 flex items-center gap-2 px-1">
-            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/70 text-[12px] font-bold text-[var(--teal-dark)] shadow-sm">
-              {displayName.slice(0, 2).toUpperCase()}
+      <aside className="app-sidebar sticky top-0 hidden p-4 pr-0 md:block">
+        <div className="bento flex h-full flex-col p-4">
+          <div className="mb-6 flex items-center gap-3 px-1">
+            <div className="grid size-12 shrink-0 place-items-center rounded-full bg-white">
+              <Image src="/logo.svg" alt="" width={28} height={30} style={{ width: "auto", height: 28 }} unoptimized />
             </div>
-            <div className="min-w-0">
-              <div className="truncate text-[12px] font-bold text-[var(--ink)]">{displayName}</div>
-              <div className="text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--muted-col)]">
-                {roleLabel(role)}
-              </div>
-            </div>
+            <span className="display text-[22px]">
+              Ultra<b>Vet</b>
+            </span>
           </div>
-          <button
-            onClick={logout}
-            className="flex h-9 w-full items-center gap-2 rounded-xl px-2 text-[13px] font-bold text-[var(--muted-col)] transition-colors hover:bg-red-50 hover:text-red-500"
-          >
-            <LogoutIcon />
-            Вийти
+
+          <button type="button" onClick={openNewAppointment} className="pill pill-dark mb-2 w-full">
+            <Plus className="size-[18px]" />
+            Новий запис
           </button>
+          <button type="button" onClick={openSearch} className="pill pill-white mb-6 w-full !justify-start">
+            <Search className="size-[18px] text-[var(--muted-col)]" />
+            Пошук запису
+          </button>
+
+          <nav className="flex flex-col gap-1" aria-label="Головне меню">
+            {navItems.map((item) => {
+              const active = pathname === item.href
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  className={`flex h-11 items-center gap-3 rounded-full px-4 text-[15px] transition-colors ${
+                    active
+                      ? "bg-[var(--raised)] font-medium text-[var(--ink)]"
+                      : "text-[var(--ink-2)] hover:bg-[var(--surface-hover)]"
+                  }`}
+                >
+                  <item.icon className="size-[19px]" strokeWidth={active ? 2.1 : 1.7} />
+                  {item.label}
+                  {item.href === "/alerts" && alertsBadge > 0 && (
+                    <span className="ml-auto grid h-6 min-w-6 place-items-center rounded-full bg-[var(--rose-2)] px-1.5 text-[12px] font-semibold text-[#16191d]">
+                      {badgeText}
+                    </span>
+                  )}
+                </Link>
+              )
+            })}
+          </nav>
+
+          <div className="tint-lav mt-auto flex items-center gap-3 rounded-[20px] p-3">
+            <div className="min-w-0 flex-1 pl-1">
+              <div className="truncate text-[14px] font-medium text-[var(--ink)]">{displayName}</div>
+              <div className="truncate text-[12px] text-[var(--muted-col)]">{roleLabel(role)}</div>
+            </div>
+            <button type="button" onClick={logout} aria-label="Вийти" title="Вийти" className="icon-btn !bg-[var(--raised)]">
+              <LogOut className="size-[17px]" />
+            </button>
+          </div>
         </div>
       </aside>
 
       {/* ─── MAIN CONTENT ────────────────────────────────── */}
       <main
-        className={`app-main flex w-full flex-col px-0 md:mx-auto md:block md:max-w-[1440px] md:px-8 md:pb-10 md:pt-7 xl:px-10 ${
-          isCalendar
-            ? "overflow-hidden"
-            : "overflow-y-auto pb-[var(--bottom-nav-total)]"
+        className={`app-main w-full md:mx-auto md:max-w-[1400px] md:px-8 md:py-6 ${
+          isCalendar ? "overflow-hidden md:overflow-visible" : "overflow-y-auto px-4 pb-[calc(var(--bottom-nav-total)+12px)]"
         }`}
       >
-        {children}
+        {loading && NEEDS_APPOINTMENTS.includes(pathname) ? <PageLoader /> : children}
       </main>
 
       {/* ─── MOBILE BOTTOM NAV ───────────────────────────── */}
       <nav
         className="mobile-tab-nav"
-        style={{
-          gridTemplateColumns: `repeat(${navItems.length}, 1fr)`,
-        }}
+        aria-label="Головне меню"
+        style={{ gridTemplateColumns: `repeat(${navItems.length}, minmax(0, 1fr))` }}
       >
         {navItems.map((item) => {
           const active = pathname === item.href
@@ -196,20 +139,24 @@ export default function AppShell({ children }: Props) {
             <Link
               key={item.href}
               href={item.href}
-              style={{ height: "var(--bottom-nav-h)" }}
-              className={`flex flex-col items-center justify-center gap-1 text-[10px] font-semibold transition-colors relative ${
-                active ? "text-[var(--teal)]" : "text-[var(--muted-col)]"
+              aria-current={active ? "page" : undefined}
+              className={`relative flex min-w-0 flex-col items-center justify-center gap-[3px] text-[10px] transition-colors max-[369px]:text-[9px] max-[369px]:tracking-tight ${
+                active ? "font-medium text-[var(--ink)]" : "text-[var(--muted-col)]"
               }`}
             >
-              <span className={`relative ${active ? "[&_svg]:stroke-[2.2]" : ""}`}>
-                <span className="w-5 h-5 block">{item.icon}</span>
+              <span
+                className={`relative grid h-7 w-11 place-items-center rounded-full transition-colors ${
+                  active ? "bg-[var(--teal)] text-[var(--on-teal)]" : ""
+                }`}
+              >
+                <item.icon className="size-[19px]" strokeWidth={1.8} />
                 {item.href === "/alerts" && alertsBadge > 0 && (
-                  <span className="absolute -top-1 -right-1.5 flex h-[15px] min-w-[15px] items-center justify-center rounded-full bg-red-500 border-[1.5px] border-white px-0.5 text-[8px] font-bold text-white leading-none">
-                    {alertsBadge > 9 ? "9+" : alertsBadge}
+                  <span className="absolute -top-1 right-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-[var(--rose-2)] px-1 text-[10px] font-semibold leading-none text-[#16191d]">
+                    {badgeText}
                   </span>
                 )}
               </span>
-              {item.label}
+              <span className="max-w-full tracking-[-0.02em]">{item.label}</span>
             </Link>
           )
         })}
@@ -218,12 +165,13 @@ export default function AppShell({ children }: Props) {
       {/* ─── MOBILE CALENDAR FAB ─────────────────────────── */}
       {isCalendar && (
         <button
+          type="button"
           onClick={openNewAppointment}
           aria-label="Новий запис"
-          className="md:hidden fixed right-4 z-20 w-14 h-14 rounded-full bg-[var(--teal)] text-[var(--on-teal)] text-2xl font-light leading-none shadow-lg shadow-black/20 flex items-center justify-center active:scale-[0.92] transition-transform"
-          style={{ bottom: "calc(var(--bottom-nav-total) + 12px)" }}
+          className="fixed right-4 z-20 grid size-14 place-items-center rounded-full bg-[var(--teal)] text-[var(--on-teal)] shadow-[0_8px_24px_rgba(15,23,42,0.28)] transition-transform active:scale-95 md:hidden"
+          style={{ bottom: "calc(var(--bottom-nav-total) + 8px)" }}
         >
-          +
+          <Plus className="size-6" />
         </button>
       )}
     </div>

@@ -1,10 +1,10 @@
 "use client"
 
 import { Appointment } from "@/types"
-import { isoDate } from "@/lib/utils-app"
+import { formatShortDate, isoDate } from "@/lib/utils-app"
 import { WEEKDAY_SHORT } from "@/lib/calendar-view"
 
-// Місяць на мобільному: компактна сітка чисел з крапками-індикаторами.
+// Місяць на мобільному: компактна теплова карта — число дня й кількість записів.
 export function MobileMonthView({
   appointments,
   selectedDate,
@@ -26,53 +26,45 @@ export function MobileMonthView({
   })
   const todayIso = isoDate(new Date())
   const selIso = isoDate(selectedDate)
-  const countFor = (iso: string) =>
-    appointments.filter((a) => a.date === iso && filtered(a)).length
+  const countByDate = new Map<string, number>()
+  for (const a of appointments) {
+    if (a.status !== "Скасовано" && filtered(a)) countByDate.set(a.date, (countByDate.get(a.date) ?? 0) + 1)
+  }
 
   return (
-    <div className="flex h-full flex-col px-1 py-2">
+    <div className="flex h-full flex-col px-1 pb-2">
       <div className="mb-1 grid grid-cols-7">
         {WEEKDAY_SHORT.map((w) => (
-          <span key={w} className="py-1 text-center text-[10px] font-bold uppercase tracking-[0.3px] text-[var(--muted-col)]">
-            {w}
+          <span key={w} className="py-1 text-center text-[12px] text-[var(--muted-col)]">
+            {w.charAt(0) + w.slice(1).toLowerCase()}
           </span>
         ))}
       </div>
-      <div className="grid flex-1 grid-cols-7 gap-1">
+      <div className="grid min-h-0 flex-1 grid-cols-7 gap-1">
         {cells.map((d) => {
           const iso = isoDate(d)
           const inMonth = d.getMonth() === selectedDate.getMonth()
-          const isToday = iso === todayIso
           const isSel = iso === selIso
-          const count = countFor(iso)
+          const count = countByDate.get(iso) ?? 0
+          // Насиченість фону ~ завантаженість дня (теплова карта місяця).
+          const heat = Math.min(count, 8) * 9
           return (
             <button
               key={iso}
               type="button"
+              aria-label={`${formatShortDate(d)}, записів: ${count}`}
+              aria-current={iso === todayIso ? "date" : undefined}
               onClick={() => onDayNavigate(d)}
               className={[
-                "flex flex-col items-center gap-1 rounded-xl py-1.5 transition active:scale-95",
-                isSel ? "bg-[var(--teal)] text-[var(--on-teal)]" : isToday ? "bg-[var(--teal-light)]" : "",
+                "flex min-h-0 flex-col items-center justify-center gap-0.5 rounded-[16px] transition-transform active:scale-95",
+                isSel ? "bg-[var(--teal)] text-[var(--on-teal)]" : "text-[var(--ink)]",
+                iso === todayIso && !isSel ? "ring-2 ring-inset ring-[var(--ink)]" : "",
+                inMonth ? "" : "opacity-35",
               ].join(" ")}
+              style={isSel ? undefined : { background: `color-mix(in oklab, var(--lav-2) ${heat}%, var(--surface))` }}
             >
-              <span
-                className={[
-                  "text-[13px] font-bold",
-                  isSel ? "text-[var(--on-teal)]" : inMonth ? "text-[var(--ink)]" : "text-[var(--uv-gray-300)]",
-                ].join(" ")}
-              >
-                {d.getDate()}
-              </span>
-              <span className="flex h-1.5 items-center gap-0.5">
-                {count > 0 &&
-                  Array.from({ length: Math.min(count, 3) }).map((_, i) => (
-                    <span
-                      key={i}
-                      className="h-1.5 w-1.5 rounded-full"
-                      style={{ background: isSel ? "var(--on-teal)" : "var(--teal)" }}
-                    />
-                  ))}
-              </span>
+              <span className="text-[16px] font-semibold leading-none">{d.getDate()}</span>
+              <span className="h-3 text-[11px] leading-3 opacity-70">{count > 0 ? count : ""}</span>
             </button>
           )
         })}

@@ -1,12 +1,12 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
-import { motion } from "motion/react"
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Appointment } from "@/types"
-import { doctorShortName } from "@/lib/doctors"
-import { staggerContainer, staggerItem } from "@/lib/motion"
-import { formatShortDate } from "@/lib/utils-app"
+import { Highlight, SearchField, plural } from "@/components/kit"
+import { StatusMark } from "@/components/calendar/StatusMark"
+import { doctorColor, doctorShortName } from "@/lib/doctors"
+import { isoDate } from "@/lib/utils-app"
 import { phoneMatches, hasDigits } from "@/lib/phone"
 
 type Props = {
@@ -43,91 +43,73 @@ export default function SearchDialog({ open, onClose, appointments, onSelectAppo
       })
     : []
 
+  // Найближчі до сьогодні — першими: зазвичай шукають поточний або наступний
+  // візит, а не найдавніший. Ліміт — щоб коротка літера не малювала сотні карток.
+  const nowMs = Date.parse(isoDate(new Date()))
+  const thisYear = isoDate(new Date()).slice(0, 4)
+  const shown = [...results]
+    .sort((a, b) => Math.abs(Date.parse(a.date) - nowMs) - Math.abs(Date.parse(b.date) - nowMs))
+    .slice(0, 50)
+
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="flex max-h-[80svh] max-w-[420px] flex-col gap-0 overflow-hidden rounded-[18px] border-white/80 p-0 shadow-[0_24px_80px_rgba(17,24,39,0.22)] md:max-h-[78dvh] md:max-w-[720px] md:rounded-[28px]">
-        <DialogHeader className="border-b border-[var(--line)] bg-white px-4 pt-4 pb-3 text-left md:px-6 md:pt-5 md:pb-4">
-          <DialogTitle className="text-[22px] font-bold tracking-tight text-[var(--ink)] md:text-[26px]">Пошук</DialogTitle>
-        </DialogHeader>
-
-        {/* Search input */}
-        <div className="relative px-4 py-3 md:px-6 md:py-5">
-          <svg
-            className="pointer-events-none absolute left-7 top-1/2 h-[15px] w-[15px] -translate-y-1/2 text-[var(--muted-col)] md:left-10 md:h-5 md:w-5"
-            viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"
-          >
-            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
-          </svg>
-          <input
-            ref={inputRef}
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Клієнт, кличка або телефон"
-            autoComplete="off"
-            autoCorrect="off"
-            spellCheck={false}
-            className="search-field w-full rounded-xl py-2.5 pl-9 pr-8 text-base text-[var(--ink)] outline-none transition-colors md:h-14 md:rounded-2xl md:pl-12 md:pr-12 md:text-[18px]"
-          />
-          {query && (
-            <button
-              type="button"
-              onClick={() => setQuery("")}
-              className="absolute right-7 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full bg-[var(--muted-col)] text-white md:right-10"
-              aria-label="Очистити"
-            >
-              <svg viewBox="0 0 24 24" className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round">
-                <path d="M18 6 6 18M6 6l12 12"/>
-              </svg>
-            </button>
-          )}
+      {/* Прив'язка до верху (а не до центру): на телефоні клавіатура закриває низ. */}
+      <DialogContent className="top-[max(env(safe-area-inset-top),12px)] flex max-h-[calc(100dvh-24px)] max-w-[calc(100%-1.5rem)] translate-y-0 flex-col gap-0 overflow-hidden rounded-[28px] p-0 ring-0 sm:max-w-[640px] md:top-[10vh] md:max-h-[76dvh]">
+        <div className="px-4 pb-3 pt-5 md:px-6">
+          <DialogTitle className="display mb-4 !text-[26px] !leading-tight">
+            Пошук <b>запису</b>
+          </DialogTitle>
+          <SearchField inputRef={inputRef} value={query} onChange={setQuery} placeholder="Клієнт, кличка або телефон" />
         </div>
 
-        {/* Results */}
-        <div className="flex-1 overflow-y-auto px-4 pb-4 md:px-6 md:pb-6">
-          {!query.trim() && (
-            <p className="py-5 text-center text-[13px] text-[var(--muted-col)]">
-              Введіть ім&apos;я клієнта, кличку або номер телефону
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 md:px-6 md:pb-6">
+          {!q && (
+            <p className="py-6 text-center text-[14px] text-[var(--muted-col)]">
+              Знайдемо всі візити — минулі й майбутні.
             </p>
           )}
 
-          {query.trim() && results.length === 0 && (
-            <div className="mt-2 rounded-xl border-[1.5px] border-dashed border-[var(--line)] bg-[var(--paper)] py-8 text-center text-[14px] text-[var(--muted-col)] md:rounded-2xl">
-              Нічого не знайдено.
-            </div>
+          {q && results.length === 0 && (
+            <p className="py-8 text-center text-[15px] text-[var(--muted-col)]">
+              За запитом «{q}» нічого немає. Спробуйте частину імені або номера.
+            </p>
           )}
 
           {results.length > 0 && (
-            <motion.div
-              key={query.trim().toLowerCase()}
-              variants={staggerContainer}
-              initial="hidden"
-              animate="visible"
-              className="mt-1 grid gap-2 md:grid-cols-2 md:gap-3"
-            >
-              {results.map((item) => (
-                  <motion.button
+            <>
+              <p className="pb-2 text-[13px] text-[var(--muted-col)]">
+                {results.length} {plural(results.length, "запис", "записи", "записів")}
+                {results.length > shown.length && `, показано ${shown.length} найближчих до сьогодні`}
+              </p>
+              <div className="grid gap-1.5">
+                {shown.map((item) => (
+                  <button
                     key={item.id}
-                    variants={staggerItem}
                     type="button"
                     onClick={() => { onClose(); onSelectAppointment(item) }}
-                    className="matte-appt-card grid min-h-16 w-full grid-cols-[44px_1fr] gap-2 rounded-lg p-2.5 text-left transition-all active:scale-[0.985] md:rounded-2xl md:p-3 md:hover:-translate-y-0.5 md:hover:border-[var(--lg-border-strong)] md:hover:shadow-[var(--desktop-soft)]"
+                    className="tint-c flex min-h-16 w-full cursor-pointer items-center gap-3 rounded-[20px] px-4 py-3 text-left transition-transform active:scale-[0.99]"
+                    style={{ "--c": doctorColor(item.doctor).border } as React.CSSProperties}
                   >
-                    <span className="text-sm font-bold text-[var(--ink)]">{item.start}</span>
-                    <span className="min-w-0">
-                      <strong className="block text-[13px] font-bold text-[var(--ink)] truncate">
-                        {item.pet} — {item.service}
-                      </strong>
-                      <span className="block text-[11px] text-[var(--muted-col)]">
-                        {doctorShortName(item.doctor)} · {item.client}
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[16px] font-semibold text-[var(--ink)]">
+                        <Highlight text={item.pet} query={q} />
+                        <span className="font-normal text-[var(--ink-2)]"> · {item.service}</span>
                       </span>
-                      <span className="block text-[10px] text-[var(--muted-col)]">
-                        {formatShortDate(new Date(item.date + "T12:00:00"))}
+                      <span className="mt-0.5 block truncate text-[14px] text-[var(--ink-2)]">
+                        <Highlight text={item.client} query={q} /> · {doctorShortName(item.doctor)}
                       </span>
                     </span>
-                  </motion.button>
-              ))}
-            </motion.div>
+                    <span className="shrink-0 text-right">
+                      <span className="block text-[15px] font-medium text-[var(--ink)]">{item.start}</span>
+                      <span className="mt-0.5 block text-[13px] text-[var(--ink-2)]">
+                        {new Date(item.date + "T12:00:00").toLocaleDateString("uk-UA", { day: "numeric", month: "short", ...(item.date.slice(0, 4) === thisYear ? {} : { year: "numeric" }) })}
+                      </span>
+                    </span>
+                    <StatusMark status={item.status} />
+                  </button>
+                ))}
+              </div>
+            </>
           )}
         </div>
       </DialogContent>

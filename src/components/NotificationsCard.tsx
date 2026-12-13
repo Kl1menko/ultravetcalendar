@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react"
 import { Bell, BellOff, BellRing } from "lucide-react"
-import { Button } from "@/components/ui/button"
 import {
   isPushSupported,
   pushPermission,
@@ -70,52 +69,54 @@ export default function NotificationsCard({ authorName }: { authorName: string }
   if (supported === null) return null
 
   return (
-    <section className="glass rounded-xl p-4 md:rounded-[24px] md:p-6">
-      <div className="flex items-center gap-2.5">
-        <div className="grid size-9 place-items-center rounded-lg bg-[var(--paper)] text-[var(--ink-2)]">
-          {subscribed ? <BellRing className="size-[18px]" /> : <Bell className="size-[18px]" />}
-        </div>
-        <div>
-          <h2 className="text-[17px] font-bold text-[var(--ink)]">Сповіщення</h2>
-          <p className="text-[13px] text-[var(--muted-col)]">
-            {subscribed ? "Увімкнено на цьому пристрої" : "Push на цей пристрій"}
+    <section className="tint-lav rounded-[26px] p-5 md:p-6">
+      <div className="flex items-center gap-3.5">
+        <span className="grid size-12 shrink-0 place-items-center rounded-full bg-[var(--raised)] text-[var(--ink)]">
+          {subscribed ? <BellRing className="size-5" /> : <Bell className="size-5" />}
+        </span>
+        <div className="min-w-0">
+          <h2 className="text-[18px] font-semibold text-[var(--ink)]">Сповіщення</h2>
+          <p className="text-[14px] text-[var(--ink-2)]">
+            {subscribed ? "Увімкнено на цьому пристрої" : "Вимкнено на цьому пристрої"}
           </p>
         </div>
       </div>
 
       {!supported ? (
-        <p className="mt-4 rounded-lg bg-[var(--paper)] px-3 py-2.5 text-[13px] text-[var(--muted-col)]">
+        <p className="mt-4 text-[14px] leading-relaxed text-[var(--ink-2)]">
           Цей браузер не підтримує push-сповіщення.
         </p>
       ) : (
         <>
-          {!isStandalone && (
-            <p className="mt-3 rounded-lg bg-[var(--teal-light)] px-3 py-2 text-[12px] leading-relaxed text-[var(--teal-dark)]">
+          {!isStandalone && !subscribed && (
+            <p className="mt-4 text-[14px] leading-relaxed text-[var(--ink-2)]">
               На iPhone сповіщення працюють лише якщо застосунок додано на головний
               екран (Поділитися → «На початковий екран»).
             </p>
           )}
+          {permission === "denied" && !message && (
+            <p className="mt-4 text-[14px] leading-relaxed text-[var(--ink-2)]">{REASON_TEXT.denied}</p>
+          )}
 
-          <div className="mt-4">
-            {subscribed ? (
-              <Button variant="outline" className="w-full" disabled={busy} onClick={handleDisable}>
-                <BellOff />
-                {busy ? "Вимкнення…" : "Вимкнути сповіщення"}
-              </Button>
-            ) : (
-              <Button
-                className="w-full"
-                disabled={busy || permission === "denied"}
-                onClick={handleEnable}
-              >
-                <Bell />
-                {busy ? "Вмикання…" : "Увімкнути сповіщення"}
-              </Button>
-            )}
-          </div>
+          {subscribed ? (
+            <button type="button" className="pill pill-white mt-4 w-full" disabled={busy} onClick={handleDisable}>
+              <BellOff className="size-[18px]" />
+              {busy ? "Вимикаю…" : "Вимкнути сповіщення"}
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="pill pill-dark mt-4 w-full"
+              disabled={busy || permission === "denied"}
+              onClick={handleEnable}
+            >
+              <Bell className="size-[18px]" />
+              {busy ? "Вмикаю…" : "Увімкнути сповіщення"}
+            </button>
+          )}
 
           {message && (
-            <p className="mt-3 text-[13px] text-[var(--muted-col)]">{message}</p>
+            <p role="status" className="mt-3 text-[14px] text-[var(--ink)]">{message}</p>
           )}
         </>
       )}

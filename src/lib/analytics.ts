@@ -140,17 +140,6 @@ export function anchorLabel(anchor: Date, period: Period): string {
   return ""
 }
 
-// Підпис для рядка порівняння під KPI-картками.
-export function periodComparisonLabel(period: Period): string {
-  switch (period) {
-    case "day": return "день"
-    case "week": return "тиждень"
-    case "month": return "місяць"
-    case "year": return "рік"
-    default: return "період"
-  }
-}
-
 // ─── агрегації ───────────────────────────────────────────────────────────────
 
 // Скорочені назви днів тижня, індекс = Date.getDay() (0 = Нд).

@@ -7,22 +7,9 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
+  --font-sans: var(--font-app);
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
+  --font-heading: var(--font-app);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -48,73 +35,28 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* shadcn-токени дивляться на ту саму палітру, що й решта застосунку (нижче),
+   тож окремого набору значень для .dark тут не потрібно. */
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(0.961 0 0); /* #f5f5f5 — білі картки */
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(0.961 0 0); /* #f5f5f5 */
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-}
-
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: var(--page);
+  --foreground: var(--ink);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--page);
+  --popover-foreground: var(--ink);
+  --primary: var(--teal);
+  --primary-foreground: var(--on-teal);
+  --secondary: var(--surface);
+  --secondary-foreground: var(--ink);
+  --muted: var(--surface);
+  --muted-foreground: var(--muted-col);
+  --accent: var(--surface);
+  --accent-foreground: var(--ink);
+  --destructive: var(--red);
+  --border: var(--line);
+  --input: var(--line);
+  --ring: var(--uv-gray-500);
+  --radius: 0.875rem;
 }
 
 @layer base {
@@ -132,137 +74,241 @@
   }
   body {
     @apply bg-background text-foreground;
-    font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-family: var(--font-app), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     min-height: 100vh;
     min-height: -webkit-fill-available;
     overflow-x: hidden;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
     touch-action: manipulation;
-    background-color: var(--lg-bg-base);
-    background-image: none;
-    background-attachment: fixed;
-    background-repeat: no-repeat;
-    background-size: cover;
+    background-color: var(--page);
   }
 
-  [data-slot="card"],
-  [data-slot="dialog-content"],
-  [data-slot="sheet-content"],
-  [data-slot="select-content"],
-  [data-slot="popover-content"] {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-  [data-slot="dialog-content"],
-  [data-slot="sheet-content"] {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
   }
 }
 
-/* Clean light surfaces: white panels, #fafafa page background, black actions. */
+/* ─── UltraVet — «пастельне бенто» ─────────────────────────────────────────
+   Білий фон із дрібною сіткою крапок → світло-сірі/пастельні картки без рамок →
+   білі елементи всередині карток. Чорні «пігулки» — лише для дії та вибраного. */
 @layer components {
-  .glass {
-    background: var(--lg-fill);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    border: 1px solid var(--lg-border);
-    box-shadow: var(--lg-shadow), var(--lg-inset);
-  }
-  .glass-strong {
-    background: var(--lg-fill-strong);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    border: 1px solid var(--lg-border);
-    box-shadow: var(--lg-shadow-strong), var(--lg-inset);
-  }
+  /* Поверхні. .glass — історична назва «звичайної картки»; скла вже немає. */
+  .glass,
+  .glass-strong,
   .glass-chip {
-    background: var(--lg-fill);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    border: 1px solid var(--lg-border);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), var(--lg-inset);
+    background: var(--surface);
   }
-  .glass-hover {
-    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+  .bento {
+    background: var(--surface);
+    border-radius: 26px;
   }
-  .matte-appt-card {
-    background: rgba(238, 238, 237, 0.92);
-    border: 1px solid rgba(0, 0, 0, 0.12);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.72),
-      0 1px 2px rgba(0, 0, 0, 0.06),
-      0 10px 24px rgba(0, 0, 0, 0.08);
-    -webkit-backdrop-filter: blur(12px) saturate(1.02);
-    backdrop-filter: blur(12px) saturate(1.02);
+  .tint-lav  { background: var(--lav); }
+  .tint-sky  { background: var(--sky); }
+  .tint-rose { background: var(--rose); }
+  .tint-mint { background: var(--mint); }
+  .tint-sand { background: var(--sand); }
+  /* Пастель від довільного кольору (--c): картки записів у тоні лікаря. */
+  .tint-c {
+    background: color-mix(in oklab, var(--c) var(--tint-amount), var(--page));
   }
-  /* Легка картка запису — у тон подіям календаря: один шар, м'яка тінь. */
-  .appt-card-light {
-    background: #f5f5f5;
-    border: 1px solid rgba(0, 0, 0, 0.05);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 1px rgba(0, 0, 0, 0.04);
-  }
-  .matte-appt-card__panel {
-    background: rgba(255, 255, 255, 0.96);
-    border: 1px solid rgba(0, 0, 0, 0.09);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.95),
-      0 1px 2px rgba(0, 0, 0, 0.055);
-  }
-  .appt-chip {
-    display: inline-flex;
-    min-height: 24px;
-    align-items: center;
-    border-radius: 8px;
-    padding: 0 9px;
-    font-size: 12px;
-    font-weight: 800;
-    line-height: 1;
-    letter-spacing: 0;
-    white-space: nowrap;
-  }
-  .appt-chip-neutral {
-    background: rgba(244, 244, 245, 0.96);
-    color: var(--ink-2);
-  }
-  .appt-chip-time {
-    background: rgba(124, 58, 237, 0.1);
-    color: #6d28d9;
-  }
-  .appt-chip-price {
-    background: rgba(13, 13, 13, 0.08);
+
+  /* Заголовок сторінки: тонкий текст + жирний акцент (<b>). */
+  .display {
+    font-weight: 300;
+    letter-spacing: -0.025em;
+    line-height: 1.1;
     color: var(--ink);
   }
-  .search-field {
-    background: #f5f5f5;
-    border: 1px solid var(--lg-border);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 2px rgba(0, 0, 0, 0.03);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-  .search-field::placeholder {
-    color: rgba(82, 82, 82, 0.78);
-  }
-  .search-field:focus,
-  .search-field:focus-visible {
-    background: #f5f5f5;
-    border-color: var(--lg-border-strong);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 0 0 3px rgba(13, 13, 13, 0.06);
-  }
-  body :is(.font-semibold):not(.fc-event *):not(.appt-card *) {
-    font-weight: 500;
-  }
-  body :is(.font-bold):not(.fc-event *):not(.appt-card *) {
+  .display b { font-weight: 650; }
+  .num {
     font-weight: 600;
+    letter-spacing: -0.035em;
+    line-height: 1;
   }
-  body :is(.font-extrabold, .font-black):not(.fc-event *):not(.appt-card *) {
-    font-weight: 700;
+
+  /* Кнопки-«пігулки» */
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+    transition: transform 0.15s ease, background-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
   }
-  .fc-event :is(.font-bold, .font-extrabold, .font-black),
-  .appt-card :is(.font-bold, .font-extrabold, .font-black) {
-    font-weight: 800;
+  .pill:active { transform: scale(0.97); }
+  .pill:disabled { opacity: 0.45; cursor: not-allowed; }
+  .pill-dark  { background: var(--teal); color: var(--on-teal); }
+  .pill-white { background: var(--raised); }
+  .pill-danger { background: var(--red-bg); color: var(--red); }
+  .icon-btn {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 42px;
+    height: 42px;
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+    transition: transform 0.15s ease, background-color 0.15s ease;
   }
+  .icon-btn:active { transform: scale(0.94); }
+  @media (hover: hover) and (pointer: fine) {
+    .pill:hover:not(:disabled),
+    .icon-btn:hover { background: var(--surface-hover); }
+    .pill-dark:hover:not(:disabled) { background: var(--teal-dark); }
+    .pill-white:hover:not(:disabled) { background: var(--raised); opacity: 0.75; }
+    .pill-danger:hover:not(:disabled) { background: var(--red-bg); opacity: 0.8; }
+  }
+
+  /* Поля вводу — біла поверхня всередині сірої секції. */
+  .field {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    height: 48px;
+    padding: 0 14px;
+    border: 1.5px solid var(--line);
+    border-radius: 16px;
+    background: var(--raised);
+    color: var(--ink);
+    font-size: 16px;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+    outline: none;
+    appearance: none;
+    transition: border-color 0.15s ease;
+  }
+  .field::placeholder,
+  .search-field::placeholder { color: var(--uv-gray-500); opacity: 1; }
+  .field:focus { border-color: var(--ink); }
+  select.field {
+    padding-right: 38px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23808791' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 18px;
+  }
+  .field-label {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink-2);
+  }
+  .search-field {
+    width: 100%;
+    border: 1.5px solid transparent;
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--ink);
+    outline: none;
+  }
+  .search-field:focus { border-color: var(--ink); }
+  .search-field::-webkit-search-cancel-button { display: none; }
+
+  /* Діагональна штриховка — «порожня» частина графіків і скасовані записи. */
+  .hatch {
+    background-image: repeating-linear-gradient(
+      -45deg,
+      var(--hatch) 0 5px,
+      transparent 5px 11px
+    );
+  }
+
+  /* Аврора з зерном — вхід, заставка та картка виручки. Колір фіксований
+     (не залежить від теми), тож текст на ній теж фіксований. */
+  .aurora {
+    position: relative;
+    isolation: isolate;
+    background:
+      radial-gradient(90% 45% at 12% 4%, #d9fffb 0%, transparent 70%),
+      radial-gradient(70% 24% at 78% 66%, rgba(108, 84, 214, 0.75) 0%, transparent 100%),
+      linear-gradient(180deg, #bff3f6 0%, #b7dcef 34%, #7d9fdc 52%, #2a3aa5 66%, #0a1046 80%, #03060f 100%);
+  }
+  .aurora::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0.32;
+    mix-blend-mode: soft-light;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.4 -.2'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .aurora-card {
+    background:
+      radial-gradient(80% 120% at 92% 0%, #b9eef5 0%, transparent 62%),
+      radial-gradient(70% 90% at 60% 40%, rgba(108, 84, 214, 0.7) 0%, transparent 100%),
+      linear-gradient(115deg, #050918 0%, #0e1655 42%, #3f5cc0 72%, #a6d6ee 100%);
+  }
+
+  /* ─── Картка запису в сітці FullCalendar ───
+     Рядки з'являються залежно від РЕАЛЬНОЇ висоти картки (container query), а не
+     від тривалості: сітка масштабується pinch-жестом, і текст не має накладатись. */
+  .ev {
+    container-type: size;
+    position: relative;
+    height: 100%;
+    border-radius: 12px;
+    overflow: hidden;
+    color: var(--ink);
+  }
+  .ev-in {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 5px 9px 4px 13px;
+    font-size: 12px;
+    line-height: 16px;
+  }
+  .ev::before {
+    content: "";
+    position: absolute;
+    top: 6px;
+    bottom: 6px;
+    left: 5px;
+    width: 3px;
+    border-radius: 9px;
+    background: var(--c);
+  }
+  .ev-l2, .ev-l3, .ev-l4 { display: none; }
+  .ev-off { opacity: 0.62; }
+  .ev-off .ev-pet { text-decoration: line-through; }
+  @container (max-height: 27px) {
+    .ev-in { padding-block: 0; justify-content: center; }
+  }
+  @container (min-height: 42px) {
+    .ev-l2 { display: block; }
+    .ev-in-service { display: none; }
+  }
+  @container (min-height: 58px) { .ev-l3 { display: block; } }
+  @container (min-height: 76px) { .ev-l4 { display: block; } }
+  @container (max-width: 150px) { .ev-price { display: none; } }
+  @container (max-width: 92px) { .ev-time { display: none; } }
+
+  /* Уся типографіка на тон легша; картки записів — виняток (мають читатись
+     з відстані витягнутої руки). */
+  body :is(.font-semibold):not(.ev *):not(.appt-card *) { font-weight: 500; }
+  body :is(.font-bold):not(.ev *):not(.appt-card *) { font-weight: 600; }
+  body :is(.font-extrabold, .font-black):not(.ev *):not(.appt-card *) { font-weight: 700; }
+
   .app-shell {
     min-height: 100vh;
     min-height: -webkit-fill-available;
@@ -271,11 +317,14 @@
     padding-top: var(--app-safe-top);
     overflow: hidden;
   }
+  .dotted {
+    background-color: var(--page);
+    background-image: radial-gradient(var(--dot) 1px, transparent 1.2px);
+    background-size: 22px 22px;
+  }
   .app-main {
     min-height: 0;
     height: calc(var(--app-vh) - var(--app-safe-top));
-    padding-top: 0;
-    padding-bottom: 0;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior-y: contain;
   }
@@ -285,17 +334,16 @@
   }
   .mobile-tab-nav {
     position: fixed;
-    right: 0;
-    bottom: 0;
-    left: 0;
+    right: 10px;
+    bottom: var(--bottom-nav-safe);
+    left: 10px;
     z-index: 30;
     display: grid;
-    height: var(--bottom-nav-total);
-    padding-bottom: var(--bottom-nav-safe);
-    border-top: 1px solid var(--lg-border);
-    background: #f5f5f5;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+    height: var(--bottom-nav-h);
+    padding: 0 4px;
+    border-radius: 24px;
+    background: var(--nav);
+    box-shadow: 0 0 0 1px var(--line), 0 10px 30px rgba(15, 23, 42, 0.14);
     transform: translateZ(0);
   }
   .calendar-page {
@@ -306,674 +354,375 @@
     height: var(--app-vh);
     max-height: var(--app-vh);
   }
-  @media (hover: hover) and (pointer: fine) {
-    .glass-hover:hover {
-      transform: translateY(-2px);
-      background: var(--lg-fill-strong);
-      border-color: var(--lg-border-strong);
-      box-shadow: var(--lg-shadow-strong), var(--lg-inset);
-    }
+  /* Довгі списки (клієнти): браузер не малює картки поза екраном. */
+  .cv-auto {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 84px;
   }
 }
 
-/* ─── ULTRAVET / min.studio TOKENS ─────────────────────────────────── */
+/* ─── ТОКЕНИ ──────────────────────────────────────────────────────────── */
 :root {
-  --uv-bg:            #fafafa;
-  --uv-bg-soft:       #fafafa;
-  --uv-panel:         #f5f5f5;
-  --uv-panel-strong:  #f5f5f5;
+  --page:          #ffffff;
+  --surface:       #f4f5f7;   /* картка */
+  --surface-hover: #e9ebef;
+  --raised:        #ffffff;   /* елемент на картці */
+  --nav:           #ffffff;
+  --dot:           #e6e8ec;
+  --hatch:         rgba(22, 25, 29, 0.06);
+  --tint-amount:   13%;
 
-  --uv-black:         #0d0d0d;
-  --uv-ink:           #171717;
-  --uv-gray-900:      #262626;
-  --uv-gray-700:      #525252;
-  --uv-gray-500:      #737373;
-  --uv-gray-300:      #d4d4d4;
-  --uv-gray-200:      #e5e5e5;
-  --uv-gray-100:      #f1f1ef;
+  /* Пастель: фон картки + насичений партнер для графіків. */
+  --lav:  #eff1fe;  --lav-2:  #a5b3fb;
+  --sky:  #e4f1f9;  --sky-2:  #93c3de;
+  --rose: #fceaf1;  --rose-2: #f5aecb;
+  --mint: #e5f4ec;  --mint-2: #93cfae;
+  --sand: #fbf1de;  --sand-2: #eac27c;
 
-  --uv-border:         rgba(0, 0, 0, 0.08);
-  --uv-border-strong:  rgba(0, 0, 0, 0.14);
+  --uv-black:    #16191d;
+  --uv-ink:      #16191d;
+  --uv-gray-700: #474e58;
+  --uv-gray-500: #666d78;
+  --uv-gray-300: #c9cdd3;
+  --uv-gray-100: #eceef1;
 
-  --uv-glass:         #f5f5f5;
-  --uv-glass-border:  rgba(0, 0, 0, 0.08);
+  --lg-border:        rgba(22, 25, 29, 0.09);
+  --lg-border-strong: rgba(22, 25, 29, 0.2);
 
-  --uv-shadow:        0 10px 30px rgba(0, 0, 0, 0.05);
-  --uv-shadow-soft:   0 2px 10px rgba(0, 0, 0, 0.04);
-
-  --uv-radius-sm: 12px;
-  --uv-radius-md: 18px;
-  --uv-radius-lg: 24px;
-  --uv-radius-xl: 32px;
-
-  --lg-bg-base: #fafafa;
-  --lg-bg-mesh: none;
-  --lg-fill:         #f5f5f5;
-  --lg-fill-strong:  #f5f5f5;
-  --lg-fill-soft:    #fafafa;
-  --lg-border:        rgba(0, 0, 0, 0.08);
-  --lg-border-strong: rgba(0, 0, 0, 0.14);
-  --lg-blur:         none;
-  --lg-blur-strong:  none;
-  --lg-inset:        inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  --lg-shadow:        0 1px 3px rgba(0, 0, 0, 0.05);
-  --lg-shadow-strong: 0 8px 24px rgba(0, 0, 0, 0.08);
-
-  /* ─── Legacy-bridge ──────────────────────────────────────────────────
-     Решта коду масово використовує --teal/--ink/--line/--paper. Замість
-     правок у кожному файлі перенаправляємо ці токени на нову палітру:
-     «teal» (бренд/головна дія) → чорний; світлі/проміжні відтінки → сірі. */
-  --teal:       var(--uv-black);   /* головна дія */
-  --teal-dark:  #000000;           /* hover головної дії */
-  --teal-light: var(--uv-gray-100);/* активний фон навігації */
-  --teal-mid:   var(--uv-gray-300);/* hover-бордюр */
-  --on-teal:    #ffffff;           /* текст/іконки на головній дії (--teal) */
+  /* Історичні назви, якими користується решта коду: «teal» = головна дія. */
+  --teal:       var(--uv-black);
+  --teal-dark:  #000000;
+  --teal-light: var(--uv-gray-100);
+  --teal-mid:   var(--uv-gray-300);
+  --on-teal:    #ffffff;
   --ink:        var(--uv-ink);
   --ink-2:      var(--uv-gray-700);
   --muted-col:  var(--uv-gray-500);
-  --line:       var(--uv-border);
-  --paper:      var(--uv-bg);
-  --panel:      var(--lg-fill);
-  --panel-strong: var(--lg-fill-strong);
-  --desktop-shadow: var(--lg-shadow-strong);
-  --desktop-soft:   var(--lg-shadow);
-  --red:        #dc2626;
-  --red-bg:     #fee2e2;
-  --amber:      #d97706;
-  --amber-bg:   #fef3c7;
-  --green:      #16a34a;
-  --green-bg:   #dcfce7;
-  --blue:       #2563eb;
-  --blue-bg:    #dbeafe;
+  --line:       var(--lg-border);
+  --paper:      var(--raised);
 
-  /* Мобільне нижнє меню — єдине джерело правди для розрахунків висоти.
-     --bottom-nav-h     — висота самих кнопок (без safe-area).
-     --bottom-nav-safe  — нижній safe-area inset (мін. 8px).
-     --bottom-nav-total — повна зайнята висота: меню + safe-area. */
-  --bottom-nav-h:    52px;
+  --red:        #c81e3a;
+  --red-bg:     #fde7eb;
+  --amber:      #9a5b00;
+  --amber-bg:   #fdefd2;
+  --green:      #127440;
+  --green-bg:   #dcf3e5;
+  --blue:       #2450c4;
+  --blue-bg:    #e3eafe;
+
+  /* Нижнє меню — єдине джерело правди для розрахунків висоти. */
+  --bottom-nav-h:    60px;
   --app-safe-top:    env(safe-area-inset-top, 0px);
-  --bottom-nav-safe: max(env(safe-area-inset-bottom), 4px);
-  --bottom-nav-total: calc(var(--bottom-nav-h) + var(--bottom-nav-safe));
+  --bottom-nav-safe: max(env(safe-area-inset-bottom), 10px);
+  --bottom-nav-total: calc(var(--bottom-nav-h) + var(--bottom-nav-safe) + 8px);
   --app-vh: 100vh;
 }
 
-/* ─── UltraVet / Liquid Glass — ТЕМНА палітра ──────────────────────────────
-   ВАЖЛИВО: цей блок іде ПІСЛЯ обох :root (shadcn + UltraVet legacy-міст).
-   Селектор html.dark має специфічність (0,1,1) > :root (0,1,0) і стоїть пізніше
-   в коді — тож гарантовано перекриває світлі значення. Перевизначаємо лише
-   базовий шар (--uv-* / --lg-*) та акценти: legacy-міст (--ink/--paper/--teal…)
-   посилається на ці токени через var() і підхоплює темні значення сам. */
+/* Темна тема. html.dark специфічніший за :root, тож перекриває світлі значення;
+   похідні токени (--ink, --line…) підхоплюють зміни через var(). */
 html.dark {
-  --uv-bg:            #0d0d0f;
-  --uv-bg-soft:       #131316;
-  --uv-panel:         #1a1a1f;
-  --uv-panel-strong:  #202027;
+  color-scheme: dark;
+  --page:          #0d0f12;
+  --surface:       #181b20;
+  --surface-hover: #22262d;
+  --raised:        #252a32;
+  --nav:           #1d2127;
+  --dot:           #1b1f25;
+  --hatch:         rgba(255, 255, 255, 0.07);
+  --tint-amount:   26%;
 
-  --uv-black:         #f5f5f7;   /* «головна дія» інвертується у світлу */
-  --uv-ink:           #f5f5f7;
-  --uv-gray-900:      #e5e5ea;
-  --uv-gray-700:      #b4b4bd;   /* --ink-2: вторинний текст */
-  --uv-gray-500:      #8a8a94;   /* --muted-col: приглушений текст */
-  --uv-gray-300:      #3a3a42;   /* hover-бордюр / лінії-розділювачі */
-  --uv-gray-200:      #2c2c33;
-  --uv-gray-100:      #26262d;   /* активний фон навігації */
+  --lav:  #1d2138;  --lav-2:  #8494f3;
+  --sky:  #14252f;  --sky-2:  #5fa3c6;
+  --rose: #301b26;  --rose-2: #d97fa4;
+  --mint: #14271e;  --mint-2: #5eae82;
+  --sand: #2c2414;  --sand-2: #c99a4b;
 
-  --uv-border:        rgba(255, 255, 255, 0.10);
-  --uv-border-strong: rgba(255, 255, 255, 0.18);
+  --uv-black:    #f4f5f7;
+  --uv-ink:      #f4f5f7;
+  --uv-gray-700: #c0c5cd;
+  --uv-gray-500: #9299a4;
+  --uv-gray-300: #434a55;
+  --uv-gray-100: #2a2f37;
 
-  --uv-glass:         #1a1a1f;
-  --uv-glass-border:  rgba(255, 255, 255, 0.10);
+  --lg-border:        rgba(255, 255, 255, 0.1);
+  --lg-border-strong: rgba(255, 255, 255, 0.24);
+  --teal-dark:  #dfe2e7;
+  --on-teal:    #101215;
 
-  --uv-shadow:        0 10px 30px rgba(0, 0, 0, 0.45);
-  --uv-shadow-soft:   0 2px 10px rgba(0, 0, 0, 0.35);
-
-  --lg-bg-base:       #0d0d0f;
-  --lg-fill:          #1a1a1f;
-  --lg-fill-strong:   #202027;
-  --lg-fill-soft:     #131316;
-  --lg-border:        rgba(255, 255, 255, 0.10);
-  --lg-border-strong: rgba(255, 255, 255, 0.18);
-  /* Світлий inset-блік на темному виглядає брудно — прибираємо. */
-  --lg-inset:         inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  --lg-shadow:        0 1px 3px rgba(0, 0, 0, 0.5);
-  --lg-shadow-strong: 0 8px 24px rgba(0, 0, 0, 0.55);
-
-  /* Акцент бренду: у світлій темі «teal» = чорний; у темній — світлий,
-     інакше головна кнопка зіллється з фоном. teal-dark — hover. */
-  --teal:       #ffffff;
-  --teal-dark:  #e5e5ea;
-  --teal-light: #26262d;
-  --teal-mid:   #3a3a42;
-  --on-teal:    #0d0d0f;   /* тёмний текст на світлій кнопці */
-
-  /* Семантичні: текст яскравий, фони (-bg) — приглушені тёмні підкладки. */
-  --red:        #f87171;
-  --red-bg:     rgba(248, 113, 113, 0.14);
-  --amber:      #fbbf24;
-  --amber-bg:   rgba(251, 191, 36, 0.14);
-  --green:      #4ade80;
-  --green-bg:   rgba(74, 222, 128, 0.14);
-  --blue:       #60a5fa;
-  --blue-bg:    rgba(96, 165, 250, 0.14);
+  --red:        #ff8b9c;
+  --red-bg:     #3a1a21;
+  --amber:      #f6c15c;
+  --amber-bg:   #35290f;
+  --green:      #6fdc9d;
+  --green-bg:   #14301f;
+  --blue:       #93b0ff;
+  --blue-bg:    #1a2444;
 }
 
 @supports (height: 100svh) {
-  :root {
-    --app-vh: 100svh;
-  }
+  :root { --app-vh: 100svh; }
 }
 
 @supports (height: 100dvh) {
   @media (min-width: 768px) {
-    :root {
-      --app-vh: 100dvh;
-    }
+    :root { --app-vh: 100dvh; }
   }
 }
 
 @media (min-width: 768px) {
   ::selection {
-    background: var(--teal-mid);
-    color: var(--teal-dark);
+    background: var(--lav-2);
+    color: #16191d;
   }
 
-  body {
-    min-height: var(--app-vh);
-  }
+  body { min-height: var(--app-vh); }
 
-  /* На десктопі shell перестає бути фіксованим вікном з overflow:hidden —
-     сторінка скролиться нативно по body. Інакше .app-main (height:auto)
-     росте за контентом, але батьківський shell обрізає його на висоті
-     екрана й сам не скролиться (аналітика з багатьма блоками не гортається). */
+  /* На десктопі сторінка скролиться нативно по body, а не всередині shell. */
   .app-shell {
     height: auto;
     min-height: var(--app-vh);
     overflow: visible;
   }
-
   .app-main {
     height: auto;
     min-height: var(--app-vh);
-    padding-top: 0;
-    padding-bottom: 2.5rem;
     overflow: visible;
     overscroll-behavior-y: auto;
   }
-
-  .calendar-page {
-    height: calc(var(--app-vh) - 96px);
-  }
-
-  .mobile-tab-nav {
-    display: none;
-  }
-
+  .calendar-page { height: calc(var(--app-vh) - 48px); }
+  .mobile-tab-nav { display: none; }
   .sheet-viewport {
     height: auto;
-    max-height: min(86vh, calc(var(--app-vh) - 48px));
-  }
-
-  .desktop-panel {
-    border: 1px solid var(--lg-border);
-    background: var(--lg-fill);
-    box-shadow: var(--lg-shadow), var(--lg-inset);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-
-  .desktop-page-header {
-    border: 1px solid var(--lg-border);
-    border-radius: var(--uv-radius-lg);
-    background: #f5f5f5;
-    box-shadow: var(--lg-shadow), var(--lg-inset);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-
-  .desktop-card-hover {
-    transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease, background 0.16s ease;
-  }
-
-  .desktop-card-hover:hover {
-    transform: translateY(-2px);
-    border-color: var(--lg-border-strong);
-    background: var(--lg-fill-strong);
-    box-shadow: var(--lg-shadow-strong), var(--lg-inset);
+    max-height: min(88vh, calc(var(--app-vh) - 48px));
   }
 }
 
+/* iOS: інпути дрібніші за 16px викликають авто-зум сторінки. */
 @supports (-webkit-touch-callout: none) {
-  body {
-    background-attachment: scroll;
-  }
-
-  .glass,
-  .glass-chip,
-  .desktop-panel,
-  .desktop-page-header,
-  [data-slot="card"],
-  [data-slot="select-content"],
-  [data-slot="popover-content"] {
-    background-color: rgba(255, 255, 255, 0.78);
-  }
-
-  /* Повноекранні поверхні (модалки/шторки) на iOS мають бути непрозорими —
-     інакше крізь вікно перегляду запису видно календар. */
-  [data-slot="dialog-content"],
-  [data-slot="sheet-content"] {
-    background-color: #f5f5f5;
-  }
-
   input,
   select,
-  textarea {
-    font-size: 16px !important;
-  }
+  textarea { font-size: 16px !important; }
 }
 
 @media (display-mode: standalone) {
-  :root {
-    --app-safe-top: max(env(safe-area-inset-top), 12px);
-    --bottom-nav-safe: max(env(safe-area-inset-bottom), 0px);
-  }
-
-  body {
-    overscroll-behavior: none;
-  }
+  :root { --app-safe-top: max(env(safe-area-inset-top), 12px); }
+  body { overscroll-behavior: none; }
 }
 
 @supports (height: 100dvh) {
   @media (display-mode: standalone) {
-    :root {
-      --app-vh: 100dvh;
-    }
+    :root { --app-vh: 100dvh; }
   }
 }
 
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .glass,
-  .glass-strong,
-  .glass-chip,
-  .desktop-panel,
-  .desktop-page-header,
-  [data-slot="card"],
-  [data-slot="select-content"],
-  [data-slot="popover-content"] {
-    background: rgba(255, 255, 255, 0.9);
-  }
-
-  [data-slot="dialog-content"],
-  [data-slot="sheet-content"] {
-    background: #f5f5f5;
-  }
-}
-
-/* ─── TIMELINE GRID ────────────────────────────────────────────────── */
-.tl-event {
-  position: absolute;
-  overflow: hidden;
-  border-radius: 6px;
-  padding: 6px 10px;
-  cursor: pointer;
-  border-left: 3px solid currentColor;
-  transition: opacity 0.12s, transform 0.12s;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-.tl-event:hover  { opacity: 0.88; }
-.tl-event:active { transform: scale(0.98); }
-
-/* ─── STATUS PILLS ─────────────────────────────────────────────────── */
-.status-pill[data-status="Завершено"]  { background: var(--green-bg); color: var(--green); }
-.status-pill[data-status="В кабінеті"] { background: var(--blue-bg);  color: var(--blue); }
-.status-pill[data-status="Очікує"]     { background: var(--amber-bg); color: var(--amber); }
-.status-pill[data-status="Заплановано"]{ background: rgba(107,114,128,.12); color: var(--ink-2); }
-
-/* ─── FULLCALENDAR OVERRIDES ──────────────────────────────────────── */
+/* ─── FULLCALENDAR ────────────────────────────────────────────────────── */
 .fc {
-  font-family: var(--font-inter), -apple-system, sans-serif;
-  background: transparent;
-  height: 100%;
-  min-height: 0;
+  --fc-border-color: var(--line);
+  --fc-today-bg-color: transparent;
+  --fc-page-bg-color: var(--page);
+  font-family: inherit;
   width: 100%;
   max-width: 100%;
-}
-.fc .fc-view-harness,
-.fc .fc-view-harness-active {
+  height: 100%;
   min-height: 0;
 }
+.fc .fc-view-harness,
+.fc .fc-view-harness-active { min-height: 0; }
 .fc .fc-scrollgrid,
 .fc .fc-scrollgrid-section,
-.fc .fc-scrollgrid-section > td {
-  min-width: 0;
-}
-/* Один день не має горизонтального скролу: тіло сітки скролимо лише по вертикалі,
-   а заголовок/колонки тримаємо в межах контейнера. Інакше gutter скролбара або
-   синхронізована таблиця FC дають зайвий горизонтальний скрол і «плаваючий» вміст. */
+.fc .fc-scrollgrid-section > td { min-width: 0; }
+/* Тіло сітки скролимо лише по вертикалі: інакше gutter скролбара дає зайвий
+   горизонтальний скрол і «плаваючий» вміст. */
 .fc .fc-scroller {
   overflow-x: hidden !important;
+  scrollbar-width: none;
 }
+.fc .fc-scroller::-webkit-scrollbar { display: none; }
 .fc .fc-scroller-liquid-absolute,
 .fc .fc-timegrid-body,
 .fc .fc-scrollgrid-sync-table,
-.fc .fc-col-header {
-  width: 100% !important;
-}
+.fc .fc-col-header { width: 100% !important; }
+/* line-height:0 — інакше порожні клітинки тримають висоту рядка (~24px) і слот
+   не може стиснутись, щоб робочий день вліз на екран. */
 .fc .fc-timegrid-slot {
   height: var(--fc-slot-height, 40px) !important;
+  line-height: 0;
 }
 
-/* Фон колонки з подіями — тихий білий шар без кольорового шуму */
-.fc .fc-timegrid-col.fc-day,
-.fc .fc-timegrid-col,
-.fc-theme-standard .fc-timegrid-col,
-.fc .fc-scrollgrid-sync-inner {
-  background: rgba(255, 255, 255, 0.18) !important;
-}
-
-/* Основні лінії годин — трохи темніші */
-.fc .fc-timegrid-slot-lane {
-  border-bottom: 1px solid #e3e5e8 !important;
-}
-/* Пунктирні лінії półгодин — тонші й світліші */
-.fc .fc-timegrid-slot-lane.fc-timegrid-slot-minor {
-  border-bottom: 1px dashed #eef0f2 !important;
-}
-
-.fc .fc-scrollgrid {
-  border: none !important;
-}
-.fc .fc-scrollgrid td,
-.fc .fc-scrollgrid th {
-  border-color: #edf0f2;
-}
-.fc-theme-standard .fc-scrollgrid {
-  border: none !important;
-}
-.fc-theme-standard td,
-.fc-theme-standard th {
-  border-color: #edf0f2;
-}
-.fc .fc-scrollgrid-section > td {
-  border: none !important;
-}
-.fc .fc-col-header-cell {
-  background: transparent;
+.fc-theme-standard .fc-scrollgrid,
+.fc .fc-scrollgrid-section > td,
+.fc .fc-scrollgrid-section > th { border: none !important; }
+/* Лінія лише на кожну годину — решта 15-хв слотів без ліній. */
+.fc .fc-timegrid-slot { border-color: transparent !important; }
+.fc .fc-timegrid-slots tr:nth-child(4n + 1) .fc-timegrid-slot-lane { border-top: 1px solid var(--line) !important; }
+.fc .fc-timegrid-axis { border-color: transparent !important; }
+.fc .fc-timegrid-slot-label { vertical-align: top; }
+.fc .fc-timegrid-slot-label-cushion {
+  padding: 0 8px 0 2px;
+  line-height: 14px;
+  transform: translateY(-1px);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 400;
   color: var(--muted-col);
-  text-transform: uppercase;
-  letter-spacing: 0.3px;
 }
-.fc .fc-timegrid-slot-label {
-  font-size: 11px;
-  font-weight: 600;
-  color: #9ca3af;
-  background: transparent;
+.fc .fc-col-header-cell { border: none !important; }
+.fc .fc-col-header-cell-cushion {
+  padding: 8px 4px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted-col);
 }
-/* Легка картка події: один шар, біла поверхня, м'яка тінь. Без backdrop-blur
-   (на щільному списку він мутнить і гальмує) і без подвійної рамки. */
+.fc .fc-day-today .fc-col-header-cell-cushion { color: var(--ink); font-weight: 600; }
+
+/* Подія: поверхню й колір малює наш .ev усередині, сама обгортка прозора. */
 .fc .fc-event {
-  border-radius: 12px !important;
   border: none !important;
-  background: #f5f5f5 !important;
-  color: var(--ink) !important;
-  font-size: 12px;
-  cursor: pointer;
+  border-radius: 12px !important;
+  background: transparent !important;
+  box-shadow: 0 0 0 1.5px var(--page);
   overflow: hidden;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 1px rgba(0, 0, 0, 0.04);
-  /* Прибираємо сірий «залиплий» оверлей після тапу на мобільному. */
+  cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-/* Подію не підсвічуємо при тапі: на тач-пристроях :hover/:active «залипає»
-   після відкриття sheet. Лишаємо ефект лише там, де є справжній курсор. */
-.fc .fc-event:focus,
-.fc .fc-event:focus-visible,
-.fc .fc-event:active {
-  outline: none;
-  filter: none !important;
-}
-@media (hover: hover) and (pointer: fine) {
-  .fc .fc-event:hover {
-    filter: brightness(0.97);
-  }
-}
-/* Тач-пристрої: жодного hover/active-затемнення, навіть якщо браузер хибно
-   рапортує hover: hover (типова поведінка деяких Android/iPadOS). */
-@media (hover: none), (pointer: coarse) {
-  .fc .fc-event:hover,
-  .fc .fc-event:active,
-  .fc .fc-event:focus {
-    filter: none !important;
-  }
-}
-/* Справжня причина «залипання» на мобільному: при тапі FullCalendar входить у
-   drag-готовність (editable) і затемнює оригінал події. Коли тап відкриває
-   sheet замість перетягування, цей стан застрягає. Прибираємо затемнення/
-   напівпрозорість для drag/resize-станів — звичайний тап лишається чистим. */
-.fc .fc-event.fc-event-dragging,
-.fc .fc-event.fc-event-resizing,
-.fc .fc-event.fc-event-selected {
-  opacity: 1 !important;
-  filter: none !important;
-}
-/* Єдиний контент-шар: жодних власних рамок/тіней. Лівий відступ — під
-   кольорову смужку лікаря, яку рендерить eventContent реальним елементом. */
+.fc .fc-event::after { background: none !important; }
 .fc .fc-event-main {
-  position: relative;
   height: 100%;
-  background: transparent;
-  padding: 2px 8px 2px 10px;
+  padding: 0;
   color: var(--ink) !important;
 }
-.fc .fc-event-title {
-  font-weight: 700;
-  font-size: 12px;
+/* Після тапу, що відкрив шторку, FullCalendar лишає подію «вибраною» і
+   затемненою — знімаємо цей стан. */
+.fc .fc-event.fc-event-dragging,
+.fc .fc-event.fc-event-resizing,
+.fc .fc-event.fc-event-selected { opacity: 1 !important; }
+@media (hover: hover) and (pointer: fine) {
+  .fc .fc-event:hover { filter: brightness(0.96); }
+  .dark .fc .fc-event:hover { filter: brightness(1.15); }
 }
 .fc .fc-timegrid-now-indicator-line {
-  border-color: #ef4444;
-  border-width: 2px;
+  border-color: #f0435c;
+  border-width: 2px 0 0;
 }
 .fc .fc-timegrid-now-indicator-arrow {
-  border-top-color: #ef4444;
-  border-bottom-color: #ef4444;
+  width: 8px;
+  height: 8px;
+  margin-top: -3px;
+  border: none;
+  border-radius: 9px;
+  background: #f0435c;
 }
-.fc .fc-timegrid-col-events {
-  margin: 0 2px !important;
-}
+.fc .fc-timegrid-col-events { margin: 0 2px !important; }
 
-/* ─── MONTH GRID (dayGridMonth) ───────────────────────────────────── */
-.fc .fc-daygrid-day {
-  background: rgba(255, 255, 255, 0.16);
-}
-.fc .fc-daygrid-day.fc-day-today {
-  background: rgba(255, 255, 255, 0.5) !important;
-}
+/* Місяць */
+.fc .fc-daygrid-day.fc-day-today { background: var(--lav) !important; }
 .fc .fc-daygrid-day-number {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--ink-2);
-  padding: 4px 6px;
+  padding: 6px 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
 }
-.fc .fc-day-other .fc-daygrid-day-number {
-  color: var(--uv-gray-300);
-}
-.fc .fc-daygrid-event {
-  border-radius: 6px !important;
-  font-size: 11px;
-  padding: 1px 4px 1px 10px;
-  margin: 1px 2px;
-}
+.fc .fc-day-other .fc-daygrid-day-top { opacity: 0.4; }
+.fc .fc-daygrid-event { margin: 1px 4px; border-radius: 7px !important; }
 .fc .fc-daygrid-more-link {
-  font-size: 11px;
-  font-weight: 700;
+  margin-left: 4px;
+  font-size: 12px;
+  font-weight: 500;
   color: var(--ink-2);
 }
-
-/* ─── ANIMATIONS ──────────────────────────────────────────────────── */
-@keyframes pulse {
-  0%, 100% { transform: scale(1);    opacity: 1; }
-  50%       { transform: scale(.92); opacity: .7; }
+.fc .fc-popover {
+  border: none;
+  border-radius: 18px;
+  background: var(--page);
+  box-shadow: 0 0 0 1px var(--line), 0 16px 40px rgba(15, 23, 42, 0.18);
+  overflow: hidden;
 }
-@keyframes spin { to { transform: rotate(360deg); } }
+.fc .fc-popover-header { padding: 10px 12px; background: var(--surface); }
 
-.animate-pulse-logo {
-  animation: pulse 1.4s ease-in-out infinite;
+/* ─── АНІМАЦІЇ ────────────────────────────────────────────────────────── */
+/* Круглий лоадер: «комета» біжить нерухомим кільцем навколо логотипа.
+   Кільце вирізане маскою на .loader-ring і саме НЕ обертається — крутиться лише
+   градієнт усередині, тож контур завжди ідеально рівний і не тремтить. Швидкість
+   стала, логотип стоїть. Анімуємо тільки transform. */
+.loader {
+  --ring: 6px;
+  --loader-size: 184px;
+  --loader-ink: #0a1046;
+  --loader-track: rgba(10, 16, 70, 0.1);
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: var(--loader-size);
+  height: var(--loader-size);
+}
+/* Усередині сторінки: менший і в кольорах теми, а не аврори. */
+.loader-inline {
+  --ring: 4px;
+  --loader-size: 112px;
+  --loader-ink: var(--ink);
+  --loader-track: var(--line);
+}
+.loader-ring {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--loader-track);
+  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - var(--ring) - 0.5px), #000 calc(100% - var(--ring) + 0.5px));
+  mask: radial-gradient(closest-side, transparent calc(100% - var(--ring) - 0.5px), #000 calc(100% - var(--ring) + 0.5px));
+}
+.loader-ring::before,
+.loader-cap {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+  animation: loader-spin 1.2s linear infinite;
+}
+.loader-ring::before {
+  content: "";
+  background: conic-gradient(transparent 15%, rgba(108, 84, 214, 0.4) 50%, #6c54d6 75%, var(--loader-ink) 100%);
+}
+/* Заокруглений кінчик комети завтовшки рівно з кільце. */
+.loader-cap::before {
+  content: "";
+  position: absolute;
+  left: calc(50% - var(--ring) / 2);
+  top: 0;
+  width: var(--ring);
+  height: var(--ring);
+  border-radius: 50%;
+  background: var(--loader-ink);
+}
+.loader-logo { width: auto; height: 50%; }
+.dark .loader-inline .loader-logo { filter: invert(1); }
+.page-loader {
+  display: flex;
+  min-height: 60vh;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  /* Швидке завантаження не блимає лоадером. */
+  animation: loader-appear 0.25s ease-out 0.15s both;
 }
 
-@keyframes splash-progress {
-  0% { transform: translateX(-110%); }
-  55% { transform: translateX(70%); }
-  100% { transform: translateX(210%); }
-}
-
-.animate-splash-progress {
-  animation: splash-progress 1.35s ease-in-out infinite;
-}
+@keyframes loader-appear { from { opacity: 0; } }
+@keyframes loader-spin { to { transform: rotate(1turn); } }
 
 @keyframes notice-progress {
   from { transform: scaleX(1); }
   to   { transform: scaleX(0); }
 }
 
-/* hide scrollbar but keep scroll */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  /* Нескінченна анімація з тривалістю 0.01ms миготіла б — спиняємо зовсім. */
+  .loader-ring::before, .loader-cap { animation: none !important; }
+}
+
 .scrollbar-hide::-webkit-scrollbar { display: none; }
 .scrollbar-hide { scrollbar-width: none; -ms-overflow-style: none; }
-
-/* ─── DARK THEME — крайові випадки з хардкод-кольорами ──────────────────────
-   Базовий шар токенів уже перевизначено у .dark вище — але FullCalendar та
-   кілька компонентних поверхонь мають хардкод #ffffff/світлі rgba повз токени.
-   Перекриваємо їх тут точково під темну тему. */
-
-/* Компонентні скляні/білі поверхні → темна підкладка через токени. */
-.dark .glass,
-.dark .glass-strong,
-.dark .glass-chip {
-  background: var(--lg-fill);
-}
-.dark .search-field {
-  background-color: var(--lg-fill-strong);
-}
-/* Нижнє меню, шапка сторінки, модалки/шити, поповери, desktop-панель —
-   усі з хардкод #ffffff у світлій темі. */
-.dark .mobile-tab-nav {
-  background: var(--lg-fill);
-  border-top-color: var(--lg-border);
-}
-.dark .desktop-page-header,
-.dark .desktop-panel {
-  background: var(--lg-fill);
-}
-.dark [data-slot="sheet-content"],
-.dark [data-slot="popover-content"],
-.dark [data-slot="dialog-content"],
-.dark [data-slot="select-content"] {
-  background: var(--lg-fill-strong);
-}
-
-/* FullCalendar: колонки, лінії, заголовки, картки подій. */
-.dark .fc .fc-timegrid-col.fc-day,
-.dark .fc .fc-timegrid-col,
-.dark .fc-theme-standard .fc-timegrid-col,
-.dark .fc .fc-scrollgrid-sync-inner {
-  background: rgba(255, 255, 255, 0.02) !important;
-}
-.dark .fc .fc-timegrid-slot-lane {
-  border-bottom: 1px solid var(--lg-border) !important;
-}
-.dark .fc .fc-timegrid-slot-lane.fc-timegrid-slot-minor {
-  border-bottom: 1px dashed var(--lg-border) !important;
-}
-.dark .fc .fc-scrollgrid td,
-.dark .fc .fc-scrollgrid th,
-.dark .fc-theme-standard td,
-.dark .fc-theme-standard th {
-  border-color: var(--lg-border);
-}
-.dark .fc .fc-timegrid-slot-label {
-  color: var(--muted-col);
-}
-/* Картка події — темна поверхня замість білої. */
-.dark .fc .fc-event {
-  background: var(--lg-fill-strong) !important;
-  color: var(--ink) !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5), 0 1px 1px rgba(0, 0, 0, 0.4);
-}
-@media (hover: hover) and (pointer: fine) {
-  .dark .fc .fc-event:hover {
-    filter: brightness(1.15);
-  }
-}
-/* Місячна сітка: клітинки й «сьогодні». */
-.dark .fc .fc-daygrid-day {
-  background: rgba(255, 255, 255, 0.02);
-}
-.dark .fc .fc-daygrid-day.fc-day-today {
-  background: rgba(255, 255, 255, 0.06) !important;
-}
-
-/* Картки прийому (.appt-card / matte) — теж білі в світлій темі. */
-.dark .matte-appt-card,
-.dark .appt-card-light,
-.dark .matte-appt-card__panel {
-  background: var(--lg-fill-strong);
-}
-
-/* ─── DARK: глобальне перекриття хардкод-білих утиліт ───────────────────────
-   Багато місць використовують суцільний bg-white та напівпрозорі bg-white/NN
-   (поля вводу, плашки візитів, активні сегменти табів/днів, header прайсу).
-   На темному вони дають світлі острівці. Перекриваємо самі утиліти в .dark —
-   одне місце замість 50+ правок у JSX. !important бо утиліти Tailwind теж мають
-   високу пріоритетність і часто йдуть інлайново в className. */
-
-/* Суцільний білий: активні сегменти, header-поверхні → піднята темна поверхня.
-   text-[var(--ink)] на них лишається світлим — контраст зберігається. */
-.dark .bg-white {
-  background-color: var(--lg-fill-strong) !important;
-}
-
-/* Напівпрозорі білі поверхні (поля, плашки) → ледь піднятий світлий шар на
-   темному. Один приглушений тон замість десятка різних alpha. */
-.dark .bg-white\/30,
-.dark .bg-white\/35,
-.dark .bg-white\/40,
-.dark .bg-white\/50,
-.dark .bg-white\/55,
-.dark .bg-white\/60,
-.dark .bg-white\/70,
-.dark .bg-white\/80,
-.dark .bg-white\/90,
-.dark .bg-white\/96 {
-  background-color: rgba(255, 255, 255, 0.06) !important;
-}
-/* Hover-стани на напівпрозорому білому — трохи яскравіше. */
-.dark .hover\:bg-white\/10:hover,
-.dark .hover\:bg-white\/40:hover,
-.dark .hover\:bg-white\/60:hover {
-  background-color: rgba(255, 255, 255, 0.10) !important;
-}
-
-/* Пастельні семантичні бейджі (статуси тікетів, дублі) → приглушені тёмні
-   підкладки через семантичні токени. Текст лишаємо як є (яскравий). */
-.dark .bg-blue-50  { background-color: var(--blue-bg) !important; }
-.dark .bg-green-50 { background-color: var(--green-bg) !important; }
-.dark .bg-amber-50 { background-color: var(--amber-bg) !important; }
-.dark .bg-red-50   { background-color: var(--red-bg) !important; }
-.dark .bg-amber-100 { background-color: var(--amber-bg) !important; }
-.dark .bg-green-100 { background-color: var(--green-bg) !important; }
-
-/* Чіпи картки запису (час/лікар/тривалість/ціна) — у світлій темі майже білі
-   хардкодом. Робимо темні підкладки з достатнім контрастом тексту. */
-.dark .appt-chip-neutral {
-  background: rgba(255, 255, 255, 0.08) !important;
-  color: var(--ink) !important;
-}
-.dark .appt-chip-time {
-  background: rgba(167, 139, 250, 0.18) !important;
-  color: #c4b5fd !important;
-}
-.dark .appt-chip-price {
-  background: rgba(255, 255, 255, 0.10) !important;
-  color: var(--ink) !important;
-}

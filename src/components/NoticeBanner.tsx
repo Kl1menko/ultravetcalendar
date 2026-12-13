@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Bell, X } from "lucide-react";
 import { Notice } from "@/types";
 
 type Props = {
@@ -130,78 +131,35 @@ export default function NoticeBanner({ notice, onDismiss }: Props) {
       style={{ paddingTop: "max(env(safe-area-inset-top), 12px)" }}
     >
       <div
-        className="w-full max-w-sm bg-[var(--ink)] text-white rounded-2xl shadow-2xl shadow-black/30 overflow-hidden"
-        style={{ marginTop: 4 }}
+        role="status"
+        className="mt-1 w-full max-w-sm overflow-hidden rounded-[26px] bg-[var(--teal)] text-[var(--on-teal)] shadow-[0_12px_36px_rgba(0,0,0,0.28)]"
       >
-        {/* Прогрес-бар */}
-        <div className="h-0.5 bg-white/20 overflow-hidden">
-          <div
-            className="h-full bg-[var(--teal-mid)] origin-left"
-            style={{
-              animation: visible
-                ? "notice-progress 6s linear forwards"
-                : "none",
-            }}
-          />
-        </div>
+        <div className="flex items-start gap-3 py-3 pl-4 pr-2">
+          <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-full bg-[var(--lav-2)] text-[#16191d]">
+            <Bell className="size-[18px]" />
+          </span>
 
-        <div className="flex items-start gap-3 px-4 py-3">
-          {/* Icon */}
-          <div className="w-9 h-9 rounded-xl bg-[var(--teal)] flex items-center justify-center flex-shrink-0">
-            <svg
-              viewBox="0 0 24 24"
-              className="w-5 h-5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
-              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-            </svg>
-          </div>
-
-          {/* Текст */}
           <div className="min-w-0 flex-1">
-            <div className="text-[11px] font-bold text-[var(--teal-mid)] uppercase tracking-[0.5px] mb-0.5">
-              UltraVet
-            </div>
-            <p className="text-[14px] leading-snug font-medium text-white/95">
-              {notice.text}
-            </p>
+            <div className="text-[13px] opacity-70">Оголошення</div>
+            <p className="line-clamp-4 text-[15px] leading-snug">{notice.text}</p>
           </div>
 
           <button
             type="button"
             onClick={dismiss}
-            className="w-7 h-7 rounded-lg hover:bg-white/10 flex items-center justify-center flex-shrink-0 transition-colors"
+            className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full opacity-80 transition-opacity hover:opacity-100"
             aria-label="Закрити"
           >
-            <svg
-              viewBox="0 0 24 24"
-              className="w-4 h-4"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2}
-              strokeLinecap="round"
-            >
-              <path d="M18 6 6 18M6 6l12 12" />
-            </svg>
+            <X className="size-[18px]" />
           </button>
         </div>
-      </div>
 
-      <style jsx>{`
-        @keyframes notice-progress {
-          from {
-            transform: scaleX(1);
-          }
-          to {
-            transform: scaleX(0);
-          }
-        }
-      `}</style>
+        {/* Скільки лишилось до автозакриття */}
+        <div
+          className="h-[3px] origin-left bg-[var(--lav-2)]"
+          style={{ animation: visible ? "notice-progress 6s linear forwards" : "none" }}
+        />
+      </div>
     </div>
   );
 }

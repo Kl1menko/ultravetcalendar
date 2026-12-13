@@ -13,7 +13,7 @@ export const STATUSES: AppointmentStatus[] = [
   "Скасовано",
 ]
 
-// Кольори pill — на тих самих брендових токенах, що й .status-pill у globals.css.
+// Кольори статусів — на спільних токенах із globals.css.
 // bg/text як CSS-змінні, щоб не дублювати hex і триматися спільної палітри.
 type StatusStyle = { bg: string; text: string }
 

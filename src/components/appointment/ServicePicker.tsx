@@ -2,10 +2,11 @@
 
 import { useState } from "react"
 import { AnimatePresence, motion } from "motion/react"
+import { Check, ChevronDown } from "lucide-react"
 import { SERVICES, OPERATION_TYPES, isOperationType } from "@/lib/services"
 
-// Блок вибору послуг у формі запису: повноширинна кнопка «Операція» з підсписком
-// видів операцій + сітка-чекліст решти послуг. Кілька послуг можна обрати разом
+// Блок вибору послуг у формі запису: чипи, серед яких «Операція» розкриває
+// підсписок видів операцій. Кілька послуг можна обрати разом
 // (зберігаються через роздільник у appointment.service — див. joinServices).
 export function ServicePicker({
   services,
@@ -37,47 +38,26 @@ export function ServicePicker({
   ]
 
   return (
-    <div className="flex min-w-0 w-full flex-col gap-2.5 md:col-span-2">
-      <div className="flex items-center justify-between">
-        <span className="text-[11px] font-bold uppercase tracking-[0.4px] text-[var(--muted-col)]">
-          Послуги
-        </span>
-        <span className="text-[11px] font-medium text-[var(--muted-col)]">
-          {services.length > 0 ? `Обрано: ${services.length}` : "Можна обрати кілька"}
+    <div>
+      <div className="mb-2 flex items-center justify-between text-[13px]">
+        <span className="font-medium text-[var(--ink-2)]">Послуги</span>
+        <span className="text-[var(--muted-col)]">
+          {services.length > 0 ? `Обрано: ${services.length}` : "Можна кілька"}
         </span>
       </div>
 
-      {/* «Операція» — окрема повноширинна кнопка над сіткою, щоб її
-          підсписок розкривався ОДРАЗУ під нею, а не в кінці всієї сітки. */}
-      <div>
+      <div className="flex flex-wrap gap-1.5">
+        {/* «Операція» розкриває підсписок видів одразу під рядом чипів. */}
         <button
           type="button"
           aria-expanded={operationsOpen}
           onClick={() => setOperationsOpen((v) => !v)}
-          className={[
-            "flex w-full items-center gap-2 rounded-xl border px-3 py-2.5 text-left text-[13px] font-semibold transition active:scale-[0.99]",
-            operationActive
-              ? "border-[var(--teal)] bg-[var(--teal-light)] text-[var(--ink)]"
-              : "glass border-transparent text-[var(--ink-2)]",
-            operationsOpen ? "rounded-b-none" : "",
-          ].join(" ")}
+          className={`pill !gap-1.5 !px-4 ${operationActive ? "!bg-[var(--lav-2)] !text-[#16191d]" : "pill-white"}`}
         >
-          <span className="truncate">Операція</span>
-          {opCount > 0 && (
-            <span className="grid h-4 min-w-4 shrink-0 place-items-center rounded-full bg-[var(--teal)] px-1 text-[10px] font-bold text-[var(--on-teal)]">
-              {opCount}
-            </span>
-          )}
-          <svg
-            viewBox="0 0 24 24"
-            className={`ml-auto h-4 w-4 shrink-0 transition-transform ${operationsOpen ? "rotate-180" : ""}`}
-            fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
-          >
-            <path d="m6 9 6 6 6-6" />
-          </svg>
+          Операція
+          {opCount > 0 && <span className="font-semibold">{opCount}</span>}
+          <ChevronDown className={`size-4 transition-transform ${operationsOpen ? "rotate-180" : ""}`} />
         </button>
-
-        {/* Підсписок видів операцій — впритул під кнопкою «Операція». */}
         <AnimatePresence initial={false}>
           {operationsOpen && (
             <motion.div
@@ -85,22 +65,16 @@ export function ServicePicker({
               animate={{ opacity: 1, height: "auto" }}
               exit={{ opacity: 0, height: 0 }}
               transition={{ duration: 0.2, ease: [0.22, 0.61, 0.36, 1] }}
-              className="overflow-hidden"
+              className="w-full overflow-hidden"
             >
-              <div className="rounded-b-xl border border-t-0 border-[var(--teal)] bg-[var(--teal-light)]/40 p-2.5">
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  {OPERATION_TYPES.map((op) => (
-                    <ServiceToggle key={op} label={op} active={services.includes(op)} onToggle={() => toggle(op)} subtle />
-                  ))}
-                </div>
+              <div className="tint-lav flex flex-wrap gap-1.5 rounded-[20px] p-2.5">
+                {OPERATION_TYPES.map((op) => (
+                  <ServiceToggle key={op} label={op} active={services.includes(op)} onToggle={() => toggle(op)} />
+                ))}
               </div>
             </motion.div>
           )}
         </AnimatePresence>
-      </div>
-
-      {/* Рівна сітка-чекліст решти послуг: однакові комірки, чекбокс зліва. */}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {checklistServices.map((s) => (
           <ServiceToggle key={s} label={s} active={services.includes(s)} onToggle={() => toggle(s)} />
         ))}
@@ -109,52 +83,24 @@ export function ServicePicker({
   )
 }
 
-// Одна кнопка-чекбокс послуги. subtle — варіант для підсписку операцій
-// (трохи інший фон неактивної комірки).
 function ServiceToggle({
   label,
   active,
   onToggle,
-  subtle = false,
 }: {
   label: string
   active: boolean
   onToggle: () => void
-  subtle?: boolean
 }) {
-  const inactive = subtle
-    ? "glass border-transparent text-[var(--ink-2)]"
-    : "glass border-transparent text-[var(--ink-2)]"
-  const activeCls = subtle
-    ? "border-[var(--teal)] bg-white text-[var(--ink)]"
-    : "border-[var(--teal)] bg-[var(--teal-light)] text-[var(--ink)]"
-  const rounding = subtle ? "rounded-lg py-2" : "rounded-xl py-2.5"
   return (
     <button
       type="button"
       aria-pressed={active}
       onClick={onToggle}
-      className={[
-        "flex items-center gap-2 border px-3 text-left text-[13px] font-semibold transition active:scale-[0.98]",
-        rounding,
-        active ? activeCls : inactive,
-      ].join(" ")}
+      className={`pill max-w-full !gap-1.5 !whitespace-normal !px-4 text-left ${active ? "pill-dark" : "pill-white"}`}
     >
-      <span
-        className={[
-          "grid h-4 w-4 shrink-0 place-items-center rounded-[5px] border transition-colors",
-          active
-            ? "border-[var(--teal)] bg-[var(--teal)] text-[var(--on-teal)]"
-            : "border-[var(--uv-gray-300)] bg-white",
-        ].join(" ")}
-      >
-        {active && (
-          <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M20 6 9 17l-5-5" />
-          </svg>
-        )}
-      </span>
-      <span className="truncate">{label}</span>
+      {active && <Check className="size-4 shrink-0" strokeWidth={2.5} />}
+      {label}
     </button>
   )
 }

@@ -7,6 +7,8 @@ import { useAppointments } from "@/hooks/useAppointments"
 // Записи (з realtime) + календарний UI-стан (обрана дата).
 export type AppointmentsContextType = {
   appointments: Appointment[]
+  /** true лише до першої відповіді бази: порожній список ще не означає «записів немає». */
+  loading: boolean
   reload: () => void
   selectedDate: Date
   setSelectedDate: (d: Date) => void
@@ -21,7 +23,7 @@ export function useAppointmentsContext() {
 }
 
 export function AppointmentsProvider({ children }: { children: React.ReactNode }) {
-  const { appointments, reload } = useAppointments()
+  const { appointments, loading, reload } = useAppointments()
   const [selectedDate, setSelectedDate] = useState(() => {
     const d = new Date()
     d.setHours(0, 0, 0, 0)
@@ -29,7 +31,7 @@ export function AppointmentsProvider({ children }: { children: React.ReactNode }
   })
 
   return (
-    <AppointmentsContext.Provider value={{ appointments, reload, selectedDate, setSelectedDate }}>
+    <AppointmentsContext.Provider value={{ appointments, loading, reload, selectedDate, setSelectedDate }}>
       {children}
     </AppointmentsContext.Provider>
   )

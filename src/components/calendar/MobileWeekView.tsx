@@ -5,6 +5,8 @@ import { Appointment } from "@/types"
 import { staggerContainer, staggerItem } from "@/lib/motion"
 import { isoDate, minutesFromTime } from "@/lib/utils-app"
 import { WEEKDAY_SHORT, weekDays } from "@/lib/calendar-view"
+import { plural } from "@/components/kit"
+import { ChevronRight } from "lucide-react"
 import { ApptCard } from "./ApptCard"
 
 // Тиждень на мобільному: записи згруповані по 7 днях (mobile-first).
@@ -28,7 +30,7 @@ export function MobileWeekView({
       variants={staggerContainer}
       initial="hidden"
       animate="visible"
-      className="flex h-full flex-col gap-4 overflow-y-auto px-1 py-2"
+      className="scrollbar-hide flex h-full flex-col gap-3 overflow-y-auto px-1 pb-24"
     >
       {days.map((d) => {
         const iso = isoDate(d)
@@ -41,22 +43,25 @@ export function MobileWeekView({
             <button
               type="button"
               onClick={() => onDayNavigate(d)}
-              className="mb-1.5 flex w-full items-center gap-2 px-1 text-left"
+              className="mb-1 flex min-h-11 w-full items-center gap-2 px-1 text-left"
             >
-              <span className={`text-[11px] font-bold uppercase tracking-[0.4px] ${isToday ? "text-[var(--teal)]" : "text-[var(--muted-col)]"}`}>
-                {WEEKDAY_SHORT[d.getDay()]}
+              <span className="display text-[20px]">
+                {WEEKDAY_SHORT[d.getDay()].charAt(0) + WEEKDAY_SHORT[d.getDay()].slice(1).toLowerCase()} <b>{d.getDate()}</b>
               </span>
-              <span className={`text-[15px] font-black ${isToday ? "text-[var(--teal-dark)]" : "text-[var(--ink)]"}`}>
-                {d.getDate()}
+              {isToday && (
+                <span className="rounded-full bg-[var(--teal)] px-2.5 py-1 text-[12px] font-medium leading-none text-[var(--on-teal)]">
+                  сьогодні
+                </span>
+              )}
+              <span className="ml-auto text-[13px] text-[var(--muted-col)]">
+                {dayAppts.length
+                  ? `${dayAppts.length} ${plural(dayAppts.length, "запис", "записи", "записів")}`
+                  : "вільно"}
               </span>
-              <span className="ml-auto text-[11px] font-semibold text-[var(--muted-col)]">
-                {dayAppts.length ? `${dayAppts.length} зап.` : "—"}
-              </span>
+              <ChevronRight className="size-4 text-[var(--muted-col)]" />
             </button>
             {dayAppts.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-[var(--line)] py-3 text-center text-[12px] text-[var(--muted-col)]">
-                Немає записів
-              </div>
+              <div className="h-px bg-[var(--line)]" />
             ) : (
               <div className="flex flex-col gap-2">
                 {dayAppts.map((appt) => (

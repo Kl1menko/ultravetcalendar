@@ -44,3 +44,8 @@ next-env.d.ts
 
 # markdown docs (kept local only)
 *.md
+
+# migration secrets
+migration/secrets.env
+migration/dumps/
+migration/00-config.sh

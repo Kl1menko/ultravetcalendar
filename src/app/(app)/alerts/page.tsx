@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState, useCallback } from "react"
-import { Bug, CornerDownRight, Lightbulb, MessageSquare, Send, Trash2 } from "lucide-react"
+import { Bell, Bug, Lightbulb, MessageSquare, Send, Trash2 } from "lucide-react"
 import { useCalendarContext } from "@/context/calendar"
 import { fetchNotices, createNotice, deleteNotice } from "@/lib/notices"
 import {
@@ -15,9 +15,7 @@ import {
 } from "@/lib/feedback"
 import { doctorShortName } from "@/lib/doctors"
 import { Feedback, FeedbackReply, FeedbackStatus, FeedbackType, Notice } from "@/types"
-import { Button } from "@/components/ui/button"
-import { Card } from "@/components/ui/card"
-import { Textarea } from "@/components/ui/textarea"
+import { EmptyState, PageHeader, Pills, Segmented } from "@/components/kit"
 
 function timeAgo(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime()
@@ -34,15 +32,15 @@ function timeAgo(iso: string): string {
 // ─── Метадані статусів/типів фідбеку ─────────────────────────────────────────
 
 const STATUS_META: Record<FeedbackStatus, { label: string; cls: string }> = {
-  new: { label: "Новий", cls: "bg-blue-50 text-blue-700 border-blue-200" },
-  in_progress: { label: "В роботі", cls: "bg-amber-50 text-amber-700 border-amber-200" },
-  done: { label: "Закрито", cls: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+  new: { label: "Новий", cls: "bg-[var(--blue-bg)] text-[var(--blue)]" },
+  in_progress: { label: "В роботі", cls: "bg-[var(--amber-bg)] text-[var(--amber)]" },
+  done: { label: "Закрито", cls: "bg-[var(--green-bg)] text-[var(--green)]" },
 }
 const STATUS_ORDER: FeedbackStatus[] = ["new", "in_progress", "done"]
 
 const TYPE_META: Record<FeedbackType, { label: string; icon: typeof Bug; cls: string }> = {
-  bug: { label: "Баг", icon: Bug, cls: "bg-red-50 text-red-600 border-red-200" },
-  improvement: { label: "Покращення", icon: Lightbulb, cls: "bg-violet-50 text-violet-600 border-violet-200" },
+  bug: { label: "Баг", icon: Bug, cls: "tint-rose" },
+  improvement: { label: "Ідея", icon: Lightbulb, cls: "tint-lav" },
 }
 
 // ─── Сторінка ─────────────────────────────────────────────────────────────────
@@ -69,32 +67,18 @@ export default function AlertsPage() {
   const isAdmin = role === "admin"
 
   return (
-    <div className="flex flex-col md:gap-5">
-      {/* Header + tabs */}
-      <header className="px-4 pt-4 pb-3 md:desktop-page-header md:px-6 md:py-5">
-        <h1 className="text-[22px] font-bold tracking-tight text-[var(--ink)] md:text-[28px]">
-          Сповіщення
-        </h1>
-        <div className="glass mt-3 flex gap-1 rounded-xl p-1">
-          <button
-            onClick={() => setTab("notices")}
-            className={`flex-1 rounded-lg py-2 text-[13px] font-bold transition-colors ${
-              tab === "notices" ? "bg-white text-[var(--ink)] shadow-sm" : "text-[var(--muted-col)]"
-            }`}
-          >
-            Оголошення
-          </button>
-          <button
-            onClick={() => setTab("feedback")}
-            className={`flex-1 rounded-lg py-2 text-[13px] font-bold transition-colors ${
-              tab === "feedback" ? "bg-white text-[var(--ink)] shadow-sm" : "text-[var(--muted-col)]"
-            }`}
-          >
-            Баги / Ідеї
-          </button>
-        </div>
-      </header>
-
+    <div className="flex flex-col gap-2.5 md:gap-4">
+      <PageHeader light="Сповіщення" strong="команди" />
+      <Segmented
+        label="Розділ"
+        value={tab}
+        onChange={setTab}
+        className="md:w-[360px]"
+        items={[
+          { key: "notices", label: "Оголошення" },
+          { key: "feedback", label: "Баги та ідеї" },
+        ]}
+      />
       {tab === "notices" ? (
         <NoticesTab user={user} isHead={isHead} />
       ) : (
@@ -103,6 +87,43 @@ export default function AlertsPage() {
     </div>
   )
 }
+
+// Видалення у два дотики: перший показує підтвердження, другий видаляє.
+// Втрата фокуса (тап деінде) скасовує.
+function DeleteButton({ label, busy, onDelete }: { label: string; busy: boolean; onDelete: () => void }) {
+  const [asking, setAsking] = useState(false)
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      aria-label={asking ? `Підтвердити: ${label}` : label}
+      onClick={() => (asking ? onDelete() : setAsking(true))}
+      onBlur={() => setAsking(false)}
+      className={asking ? "pill pill-danger !px-4" : "grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-[var(--ink-2)] transition-colors hover:text-[var(--red)] disabled:opacity-50"}
+    >
+      {busy ? "…" : asking ? "Видалити?" : <Trash2 className="size-[18px]" />}
+    </button>
+  )
+}
+
+// Текст у полі лишається, тож достатньо натиснути кнопку ще раз.
+function SendError() {
+  return (
+    <p role="alert" className="mt-2 text-[14px] font-medium text-[var(--red)]">
+      Не вдалося надіслати. Перевірте інтернет і спробуйте ще раз.
+    </p>
+  )
+}
+
+function ListSkeleton() {
+  return (
+    <div role="status" aria-label="Завантаження" className="grid animate-pulse gap-2.5 md:grid-cols-2 md:gap-4">
+      {[0, 1, 2, 3].map((i) => <div key={i} className="bento h-32" />)}
+    </div>
+  )
+}
+
+const NOTICE_TINTS = ["tint-lav", "tint-sky", "tint-rose", "tint-sand", "tint-mint"]
 
 // ─── Вкладка: оголошення (head → усі) ────────────────────────────────────────
 
@@ -117,6 +138,7 @@ function NoticesTab({
   const [loading, setLoading] = useState(true)
   const [text, setText] = useState("")
   const [publishing, setPublishing] = useState(false)
+  const [failed, setFailed] = useState(false)
   const [deletingId, setDeletingId] = useState<string | null>(null)
 
   const load = useCallback(async () => {
@@ -135,9 +157,11 @@ function NoticesTab({
     e.preventDefault()
     if (!text.trim()) return
     setPublishing(true)
-    await createNotice(text.trim(), user.id)
-    setText("")
+    const { error } = await createNotice(text.trim(), user.id)
     setPublishing(false)
+    setFailed(Boolean(error))
+    if (error) return
+    setText("")
     load()
   }
 
@@ -149,77 +173,44 @@ function NoticesTab({
   }
 
   return (
-    <div className="flex flex-col gap-3 px-4 pb-6 md:px-0">
+    <div className="flex flex-col gap-2.5 md:gap-4">
       {isHead && (
-        <form onSubmit={handlePublish} className="glass flex flex-col gap-3 rounded-2xl p-4 md:p-5">
-          <Textarea
-            rows={3}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder="Текст оголошення для всіх лікарів…"
-            required
-            className="resize-none rounded-xl border-[var(--line)] bg-[var(--paper)] px-3.5 py-3 text-[15px] text-[var(--ink)] placeholder:text-[var(--muted-col)] focus-visible:ring-2 focus-visible:ring-[var(--teal-mid)]"
-          />
-          <div className="flex items-center justify-end">
-            <Button
-              type="submit"
-              disabled={publishing || !text.trim()}
-              className="h-10 rounded-xl bg-[var(--teal)] px-5 text-[14px] font-semibold text-[var(--on-teal)] transition-colors hover:bg-[var(--teal-dark)] disabled:opacity-40"
-            >
-              {publishing ? "Надсилаю…" : "Надіслати"}
-            </Button>
-          </div>
+        <form onSubmit={handlePublish} className="bento p-4 md:p-5">
+          <label className="field-label">
+            Нове оголошення для всіх лікарів
+            <textarea
+              rows={3}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder="Наприклад: у п’ятницю працюємо до 16:00"
+              required
+              className="field !h-auto resize-none py-3 leading-relaxed"
+            />
+          </label>
+          {failed && <SendError />}
+          <button type="submit" disabled={publishing || !text.trim()} className="pill pill-dark mt-3 w-full md:ml-auto md:flex md:w-auto">
+            <Send className="size-4" />
+            {publishing ? "Надсилаю…" : "Надіслати всім"}
+          </button>
         </form>
       )}
 
-      {loading && (
-        <div className="py-12 flex flex-col items-center gap-3">
-          <div className="w-8 h-8 rounded-full border-2 border-[var(--teal)] border-t-transparent animate-spin" />
-          <span className="text-[13px] text-[var(--muted-col)]">Завантаження…</span>
-        </div>
-      )}
-
-      {!loading && notices.length === 0 && (
-        <div className="py-16 flex flex-col items-center gap-3 text-center">
-          <div className="w-14 h-14 rounded-2xl bg-[var(--paper)] flex items-center justify-center">
-            <svg viewBox="0 0 24 24" className="w-6 h-6 text-[var(--muted-col)]" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
-              <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
-            </svg>
-          </div>
-          <div>
-            <p className="text-[15px] font-bold text-[var(--ink)]">Поки тихо</p>
-            <p className="text-[13px] text-[var(--muted-col)] mt-0.5">Нових оголошень немає</p>
-          </div>
-        </div>
-      )}
-
-      {!loading && notices.length > 0 && (
-        <div className="flex flex-col gap-2.5 md:grid md:grid-cols-2 md:gap-4 xl:grid-cols-3">
-          {notices.map((notice) => (
-            <Card
-              key={notice.id}
-              className="glass-hover gap-0 rounded-2xl py-0"
-            >
-              <div className="px-4 py-3.5">
-                <p className="text-[14px] text-[var(--ink)] leading-relaxed whitespace-pre-wrap mb-3">
-                  {notice.text}
-                </p>
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] text-[var(--muted-col)] font-medium">{timeAgo(notice.created_at)}</span>
-                  {isHead && (
-                    <Button
-                      variant="ghost"
-                      size="xs"
-                      disabled={deletingId === notice.id}
-                      onClick={() => handleDelete(notice.id)}
-                      className="gap-1 px-1.5 text-[11px] font-semibold text-[var(--muted-col)] hover:bg-transparent hover:text-red-500"
-                    >
-                      {deletingId === notice.id ? "…" : <><Trash2 className="w-3 h-3" />Видалити</>}
-                    </Button>
-                  )}
-                </div>
+      {loading && notices.length === 0 ? (
+        <ListSkeleton />
+      ) : notices.length === 0 ? (
+        <EmptyState icon={<Bell className="size-6" />} title="Поки тихо" text="Нових оголошень немає." />
+      ) : (
+        <div className="grid grid-cols-1 items-start gap-2.5 md:grid-cols-2 md:gap-4 xl:grid-cols-3">
+          {notices.map((notice, i) => (
+            <article key={notice.id} className={`${NOTICE_TINTS[i % NOTICE_TINTS.length]} rounded-[26px] p-5`}>
+              <p className="whitespace-pre-wrap break-words text-[16px] leading-relaxed text-[var(--ink)]">{notice.text}</p>
+              <div className="mt-2 flex min-h-11 items-center justify-between gap-2">
+                <time dateTime={notice.created_at} className="text-[13px] text-[var(--ink-2)]">{timeAgo(notice.created_at)}</time>
+                {isHead && (
+                  <DeleteButton label="Видалити оголошення" busy={deletingId === notice.id} onDelete={() => handleDelete(notice.id)} />
+                )}
               </div>
-            </Card>
+            </article>
           ))}
         </div>
       )}
@@ -242,6 +233,7 @@ function FeedbackTab({
   const [title, setTitle] = useState("")
   const [body, setBody] = useState("")
   const [sending, setSending] = useState(false)
+  const [failed, setFailed] = useState(false)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [filter, setFilter] = useState<FeedbackStatus | "all">("all")
 
@@ -271,11 +263,13 @@ function FeedbackTab({
     e.preventDefault()
     if (!title.trim()) return
     setSending(true)
-    await createFeedback({ type, title: title.trim(), body: body.trim(), authorName })
+    const { error } = await createFeedback({ type, title: title.trim(), body: body.trim(), authorName })
+    setSending(false)
+    setFailed(Boolean(error))
+    if (error) return
     setTitle("")
     setBody("")
     setType("bug")
-    setSending(false)
     load()
   }
 
@@ -294,190 +288,137 @@ function FeedbackTab({
   }
 
   const visible = filter === "all" ? items : items.filter((i) => i.status === filter)
-  const openCount = items.filter((i) => i.status !== "done").length
 
   return (
-    <div className="flex flex-col gap-4 px-4 pb-6 md:px-0">
+    <div className="flex flex-col gap-2.5 md:gap-4">
       {/* Форма створення тікета — для команди. Адмін тікети приймає, а не
           створює, тож йому форму не показуємо. */}
       {!isAdmin && (
-      <form onSubmit={handleSend} className="flex flex-col gap-3">
-        {/* Сегментований перемикач типу */}
-        <div className="grid grid-cols-2 gap-1 rounded-2xl bg-[var(--paper)] p-1">
-          {(Object.keys(TYPE_META) as FeedbackType[]).map((t) => {
-            const M = TYPE_META[t]
-            const active = type === t
-            return (
-              <button
-                key={t}
-                type="button"
-                onClick={() => setType(t)}
-                className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-[13px] font-bold transition-all ${
-                  active
-                    ? t === "bug"
-                      ? "bg-white text-red-600 shadow-sm"
-                      : "bg-white text-violet-600 shadow-sm"
-                    : "text-[var(--muted-col)]"
-                }`}
-              >
-                <M.icon className="h-4 w-4" />
-                {M.label}
-              </button>
-            )
-          })}
-        </div>
-
-        <input
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder={type === "bug" ? "Що зламалось?" : "Що варто покращити?"}
-          required
-          className="glass h-12 rounded-2xl px-4 text-[15px] font-semibold text-[var(--ink)] outline-none ring-0 transition placeholder:font-normal placeholder:text-[var(--muted-col)] focus:ring-2 focus:ring-[var(--teal-mid)]"
-        />
-        <textarea
-          rows={4}
-          value={body}
-          onChange={(e) => setBody(e.target.value)}
-          placeholder="Деталі: на якому екрані, що очікували, кроки… (необов'язково)"
-          className="glass resize-none rounded-2xl px-4 py-3 text-[14px] leading-relaxed text-[var(--ink)] outline-none ring-0 transition placeholder:text-[var(--muted-col)] focus:ring-2 focus:ring-[var(--teal-mid)]"
-        />
-
-        <button
-          type="submit"
-          disabled={sending || !title.trim()}
-          className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-[var(--teal)] text-[15px] font-bold text-[var(--on-teal)] shadow-lg shadow-[var(--teal)]/20 transition-all hover:bg-[var(--teal-dark)] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none"
-        >
-          <Send className="h-4 w-4" />
-          {sending ? "Надсилаємо…" : "Надіслати"}
-        </button>
-        <p className="text-center text-[11px] text-[var(--muted-col)]">
-          Надсилається від імені <span className="font-semibold text-[var(--ink-2)]">{authorName}</span>
-        </p>
-      </form>
-      )}
-
-      {/* Фільтр статусів */}
-      {!loading && items.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 border-t border-[var(--line)] pt-4">
-          <button
-            onClick={() => setFilter("all")}
-            className={`rounded-full px-3 py-1.5 text-[12px] font-bold transition-colors ${
-              filter === "all"
-                ? "bg-[var(--ink)] text-white"
-                : "bg-[var(--paper)] text-[var(--muted-col)] hover:text-[var(--ink)]"
-            }`}
-          >
-            Усі{openCount > 0 ? ` · ${openCount}` : ""}
-          </button>
-          {STATUS_ORDER.map((s) => {
-            const active = filter === s
-            const count = items.filter((i) => i.status === s).length
-            return (
-              <button
-                key={s}
-                onClick={() => setFilter(s)}
-                className={`rounded-full border px-3 py-1.5 text-[12px] font-bold transition-colors ${
-                  active ? STATUS_META[s].cls : "border-transparent bg-[var(--paper)] text-[var(--muted-col)] hover:text-[var(--ink)]"
-                }`}
-              >
-                {STATUS_META[s].label}
-                {count > 0 ? ` · ${count}` : ""}
-              </button>
-            )
-          })}
-        </div>
-      )}
-
-      {loading && (
-        <div className="py-12 flex flex-col items-center gap-3">
-          <div className="w-8 h-8 rounded-full border-2 border-[var(--teal)] border-t-transparent animate-spin" />
-          <span className="text-[13px] text-[var(--muted-col)]">Завантаження…</span>
-        </div>
-      )}
-
-      {!loading && items.length === 0 && (
-        <div className="flex flex-col items-center gap-2 py-12 text-center">
-          <div className="mb-1 flex gap-2 text-[var(--muted-col)]">
-            <Bug className="h-5 w-5" />
-            <Lightbulb className="h-5 w-5" />
+        <form onSubmit={handleSend} className="bento flex flex-col gap-3 p-4 md:p-5">
+          <Segmented
+            label="Тип звернення"
+            value={type}
+            onChange={setType}
+            className="!bg-[var(--raised)]"
+            items={[
+              { key: "bug", label: <><Bug className="size-4" />Щось зламалось</> },
+              { key: "improvement", label: <><Lightbulb className="size-4" />Є ідея</> },
+            ]}
+          />
+          <label className="field-label">
+            {type === "bug" ? "Що зламалось" : "Що покращити"}
+            <input value={title} onChange={(e) => setTitle(e.target.value)} required className="field" />
+          </label>
+          <label className="field-label">
+            <span>Деталі <span className="font-normal text-[var(--muted-col)]">необов’язково</span></span>
+            <textarea
+              rows={3}
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+              placeholder={type === "bug" ? "На якому екрані, що робили, чого очікували" : "Як це мало б працювати"}
+              className="field !h-auto resize-none py-3 leading-relaxed"
+            />
+          </label>
+          {failed && <SendError />}
+          <div className="flex flex-col gap-3 md:flex-row-reverse md:items-center md:justify-between">
+            <button type="submit" disabled={sending || !title.trim()} className="pill pill-dark w-full md:w-auto">
+              <Send className="size-4" />
+              {sending ? "Надсилаю…" : "Надіслати"}
+            </button>
+            <p className="text-center text-[13px] text-[var(--muted-col)]">
+              Від імені <span className="text-[var(--ink)]">{authorName}</span>
+            </p>
           </div>
-          <p className="text-[15px] font-bold text-[var(--ink)]">Тут поки тихо</p>
-          <p className="max-w-[260px] text-[13px] leading-relaxed text-[var(--muted-col)]">
-            Помітили помилку чи маєте ідею, як зробити краще? Напишіть у формі вище — побачу одразу.
-          </p>
-        </div>
+        </form>
       )}
 
-      {!loading && visible.length > 0 && (
-        <div className="flex flex-col gap-2.5 md:grid md:grid-cols-2 md:gap-4">
+      {items.length > 0 && (
+        <Pills
+          label="Статус"
+          value={filter}
+          onChange={setFilter}
+          className="-mx-4 px-4 md:mx-0 md:px-0"
+          items={[
+            { key: "all", label: "Усі", count: items.length },
+            ...STATUS_ORDER.map((st) => ({
+              key: st,
+              label: STATUS_META[st].label,
+              count: items.filter((i) => i.status === st).length,
+            })),
+          ]}
+        />
+      )}
+
+      {loading && items.length === 0 ? (
+        <ListSkeleton />
+      ) : visible.length === 0 ? (
+        <EmptyState
+          icon={<Lightbulb className="size-6" />}
+          title={items.length > 0 ? "З таким статусом нічого немає" : "Тут поки тихо"}
+          text={items.length > 0 ? undefined : isAdmin ? "Звернень від команди ще не було." : "Помітили помилку чи маєте ідею? Напишіть у формі вище."}
+        />
+      ) : (
+        <div className="grid grid-cols-1 items-start gap-2.5 md:grid-cols-2 md:gap-4">
           {visible.map((item) => {
             const T = TYPE_META[item.type]
             const canDelete = isAdmin || item.created_by === user.id
             return (
-              <Card key={item.id} className="glass-hover gap-0 rounded-2xl py-0">
-                <div className="px-4 py-3.5">
-                  {/* Бейджі типу + статусу */}
-                  <div className="mb-2 flex items-center gap-2">
-                    <span className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-bold ${T.cls}`}>
-                      <T.icon className="h-3 w-3" />
-                      {T.label}
-                    </span>
-                    <span className={`rounded-md border px-1.5 py-0.5 text-[11px] font-bold ${STATUS_META[item.status].cls}`}>
+              <article key={item.id} className="bento p-4 md:p-5">
+                <div className="flex min-h-11 items-center gap-2">
+                  <span className={`${T.cls} inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium leading-none text-[var(--ink)]`}>
+                    <T.icon className="size-3.5" />
+                    {T.label}
+                  </span>
+                  {!isAdmin && (
+                    <span className={`rounded-full px-3 py-1.5 text-[13px] font-medium leading-none ${STATUS_META[item.status].cls}`}>
                       {STATUS_META[item.status].label}
                     </span>
-                  </div>
-
-                  <p className="text-[14px] font-bold text-[var(--ink)] leading-snug">{item.title}</p>
-                  {item.body && (
-                    <p className="mt-1 text-[13px] text-[var(--ink-2)] leading-relaxed whitespace-pre-wrap">{item.body}</p>
                   )}
-
-                  <div className="mt-3 flex items-center justify-between">
-                    <span className="text-[11px] font-medium text-[var(--muted-col)]">
-                      {item.author_name ? doctorShortName(item.author_name) : "—"} · {timeAgo(item.created_at)}
+                  {canDelete && (
+                    <span className="ml-auto">
+                      <DeleteButton label="Видалити звернення" busy={busyId === item.id} onDelete={() => handleDelete(item.id)} />
                     </span>
-                    {canDelete && (
-                      <Button
-                        variant="ghost"
-                        size="xs"
-                        disabled={busyId === item.id}
-                        onClick={() => handleDelete(item.id)}
-                        className="gap-1 px-1.5 text-[11px] font-semibold text-[var(--muted-col)] hover:bg-transparent hover:text-red-500"
-                      >
-                        <Trash2 className="w-3 h-3" />
-                      </Button>
-                    )}
-                  </div>
-
-                  {/* Зміна статусу — лише admin */}
-                  {isAdmin && (
-                    <div className="mt-2.5 flex gap-1.5 border-t border-[var(--line)] pt-2.5">
-                      {STATUS_ORDER.map((s) => (
-                        <button
-                          key={s}
-                          disabled={busyId === item.id || item.status === s}
-                          onClick={() => handleStatus(item.id, s)}
-                          className={`flex-1 rounded-lg border py-1.5 text-[11px] font-bold transition-colors disabled:opacity-50 ${
-                            item.status === s ? STATUS_META[s].cls : "glass border-transparent text-[var(--muted-col)]"
-                          }`}
-                        >
-                          {STATUS_META[s].label}
-                        </button>
-                      ))}
-                    </div>
                   )}
-
-                  {/* Тред відповідей — пишуть admin та автор тікета */}
-                  <FeedbackReplies
-                    feedbackId={item.id}
-                    replyCount={item.reply_count ?? 0}
-                    canReply={isAdmin || item.created_by === user.id}
-                    isAdmin={isAdmin}
-                    currentUserId={user.id}
-                    authorName={authorName}
-                  />
                 </div>
-              </Card>
+
+                <h2 className="mt-2 break-words text-[17px] font-semibold leading-snug text-[var(--ink)]">{item.title}</h2>
+                {item.body && (
+                  <p className="mt-1 whitespace-pre-wrap break-words text-[15px] leading-relaxed text-[var(--ink-2)]">{item.body}</p>
+                )}
+                <p className="mt-2 text-[13px] text-[var(--muted-col)]">
+                  {item.author_name ? doctorShortName(item.author_name) : "—"} · {timeAgo(item.created_at)}
+                </p>
+
+                {/* Зміна статусу — лише admin */}
+                {isAdmin && (
+                  <div role="group" aria-label="Статус звернення" className="mt-3 flex rounded-full bg-[var(--raised)] p-1">
+                    {STATUS_ORDER.map((st) => (
+                      <button
+                        key={st}
+                        type="button"
+                        aria-pressed={item.status === st}
+                        disabled={busyId === item.id || item.status === st}
+                        onClick={() => handleStatus(item.id, st)}
+                        className={`h-10 flex-1 cursor-pointer rounded-full text-[13px] font-medium transition-colors disabled:cursor-default ${
+                          item.status === st ? STATUS_META[st].cls : "text-[var(--ink-2)]"
+                        }`}
+                      >
+                        {STATUS_META[st].label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {/* Тред відповідей — пишуть admin та автор тікета */}
+                <FeedbackReplies
+                  feedbackId={item.id}
+                  replyCount={item.reply_count ?? 0}
+                  canReply={isAdmin || item.created_by === user.id}
+                  isAdmin={isAdmin}
+                  currentUserId={user.id}
+                  authorName={authorName}
+                />
+              </article>
             )
           })}
         </div>
@@ -508,6 +449,7 @@ function FeedbackReplies({
   const [loading, setLoading] = useState(false)
   const [text, setText] = useState("")
   const [sending, setSending] = useState(false)
+  const [failed, setFailed] = useState(false)
   const [busyId, setBusyId] = useState<string | null>(null)
 
   const load = useCallback(async () => {
@@ -526,9 +468,11 @@ function FeedbackReplies({
     e.preventDefault()
     if (!text.trim()) return
     setSending(true)
-    await createReply({ feedbackId, body: text.trim(), authorName })
-    setText("")
+    const { error } = await createReply({ feedbackId, body: text.trim(), authorName })
     setSending(false)
+    setFailed(Boolean(error))
+    if (error) return
+    setText("")
     load()
   }
 
@@ -543,71 +487,66 @@ function FeedbackReplies({
   // фактичну довжину завантаженого треду (актуальніше після додавання/видалення).
   const count = open ? replies.length : replyCount
 
+  // Чужий тікет без відповідей: ні читати, ні писати нічого.
+  if (!canReply && count === 0 && !open) return null
+
   return (
-    <div className="mt-2.5 border-t border-[var(--line)] pt-2.5">
+    <div className="mt-2">
       <button
         type="button"
         onClick={toggle}
-        className="flex items-center gap-1.5 text-[12px] font-semibold text-[var(--muted-col)] transition-colors hover:text-[var(--ink)]"
+        aria-expanded={open}
+        className="flex min-h-11 cursor-pointer items-center gap-2 text-[14px] font-medium text-[var(--ink)]"
       >
-        <MessageSquare className="h-3.5 w-3.5" />
+        <MessageSquare className="size-4" />
         {count > 0 ? `Відповіді · ${count}` : "Відповісти"}
       </button>
 
       {open && (
-        <div className="mt-2.5 flex flex-col gap-2">
+        <div className="flex flex-col gap-2">
           {loading && replies.length === 0 && (
-            <span className="text-[12px] text-[var(--muted-col)]">Завантаження…</span>
+            <span className="text-[14px] text-[var(--muted-col)]">Завантаження…</span>
           )}
 
           {replies.map((r) => {
             const mine = r.created_by === currentUserId
             return (
-              <div key={r.id} className="flex gap-2 rounded-xl bg-[var(--paper)] px-3 py-2">
-                <CornerDownRight className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-[var(--muted-col)]" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-[13px] leading-relaxed text-[var(--ink)] whitespace-pre-wrap">{r.body}</p>
-                  <div className="mt-1 flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-medium text-[var(--muted-col)]">
-                      {r.author_name ? doctorShortName(r.author_name) : "—"} · {timeAgo(r.created_at)}
-                    </span>
-                    {(isAdmin || mine) && (
-                      <button
-                        type="button"
-                        disabled={busyId === r.id}
-                        onClick={() => handleDelete(r.id)}
-                        className="text-[var(--muted-col)] transition-colors hover:text-red-500 disabled:opacity-50"
-                        aria-label="Видалити відповідь"
-                      >
-                        <Trash2 className="h-3 w-3" />
-                      </button>
-                    )}
-                  </div>
+              <div
+                key={r.id}
+                className={`max-w-[88%] rounded-[18px] px-4 py-3 ${mine ? "tint-lav self-end rounded-br-[6px]" : "self-start rounded-bl-[6px] bg-[var(--raised)]"}`}
+              >
+                <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed text-[var(--ink)]">{r.body}</p>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-[13px] text-[var(--ink-2)]">
+                    {r.author_name ? doctorShortName(r.author_name) : "—"} · {timeAgo(r.created_at)}
+                  </span>
+                  {(isAdmin || mine) && (
+                    <DeleteButton label="Видалити відповідь" busy={busyId === r.id} onDelete={() => handleDelete(r.id)} />
+                  )}
                 </div>
               </div>
             )
           })}
 
-          {!loading && replies.length === 0 && (
-            <span className="text-[12px] text-[var(--muted-col)]">Відповідей поки немає.</span>
-          )}
-
+          {failed && <SendError />}
           {canReply && (
-            <form onSubmit={handleSend} className="mt-1 flex items-end gap-2">
+            <form onSubmit={handleSend} className="flex items-end gap-2">
               <textarea
                 rows={1}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
-                placeholder="Написати відповідь…"
-                className="min-h-9 flex-1 resize-none rounded-xl border border-[var(--line)] bg-white/55 px-3 py-2 text-[13px] text-[var(--ink)] outline-none placeholder:text-[var(--muted-col)] focus:ring-2 focus:ring-[var(--teal-mid)]"
+                placeholder="Ваша відповідь"
+                aria-label="Ваша відповідь"
+                className="field !h-auto min-h-12 flex-1 resize-none py-[11px]"
               />
-              <Button
+              <button
                 type="submit"
+                aria-label="Надіслати відповідь"
                 disabled={sending || !text.trim()}
-                className="h-9 rounded-xl bg-[var(--teal)] px-3 text-[13px] font-semibold text-[var(--on-teal)] hover:bg-[var(--teal-dark)] disabled:opacity-40"
+                className="grid size-12 shrink-0 cursor-pointer place-items-center rounded-full bg-[var(--teal)] text-[var(--on-teal)] transition-opacity disabled:opacity-40"
               >
-                <Send className="h-3.5 w-3.5" />
-              </Button>
+                <Send className="size-[18px]" />
+              </button>
             </form>
           )}
         </div>

@@ -1,37 +1,48 @@
 "use client"
 
-import { useRef, useCallback, useState } from "react"
+import { PageLoader } from "@/components/Loader"
+import { useRef, useCallback, useMemo, useState } from "react"
 import dynamic from "next/dynamic"
+import { CalendarSearch, Search, Undo2, UsersRound } from "lucide-react"
 import { useCalendarContext } from "@/context/calendar"
+import { useModalsContext } from "@/context/modals"
 import WeekStrip from "@/components/WeekStrip"
 import DoctorFilterSheet from "@/components/DoctorFilterSheet"
-import { DOCTORS, doctorShortName } from "@/lib/doctors"
-import { isoDate, formatMonthYear } from "@/lib/utils-app"
+import { Segmented, plural } from "@/components/kit"
+import { DOCTORS, doctorColor, doctorShortName } from "@/lib/doctors"
+import { isoDate, formatMonthYear, minutesFromTime } from "@/lib/utils-app"
 import { Appointment } from "@/types"
 import type { CalendarViewMode } from "@/components/CalendarView"
 import type FullCalendar from "@fullcalendar/react"
 
+const ALL_DOCTORS = "Всі лікарі"
+
+const VIEWS = [
+  { key: "day", label: "День" },
+  { key: "week", label: "Тиждень" },
+  { key: "month", label: "Місяць" },
+  { key: "list", label: "Список" },
+] as const
+
 const CalendarView = dynamic(() => import("@/components/CalendarView"), {
   ssr: false,
-  loading: () => (
-    <div className="flex items-center justify-center h-64 text-[var(--muted-col)] text-sm">
-      Завантаження…
-    </div>
-  ),
+  loading: () => <PageLoader className="!min-h-0 flex-1" />,
 })
 
 export default function CalendarPage() {
   const {
     appointments,
+    loading,
     selectedDate,
     setSelectedDate,
     openDetailsAppt,
     openNewAppointmentAtTime,
   } = useCalendarContext()
+  const { openSearch } = useModalsContext()
 
   const calendarRef = useRef<FullCalendar | null>(null)
   const dateInputRef = useRef<HTMLInputElement>(null)
-  const [doctorFilter, setDoctorFilter] = useState("Всі лікарі")
+  const [doctorFilter, setDoctorFilter] = useState(ALL_DOCTORS)
   const [doctorSheetOpen, setDoctorSheetOpen] = useState(false)
   const [view, setView] = useState<CalendarViewMode>("day")
   const [currentMonth, setCurrentMonth] = useState(() => formatMonthYear(new Date()))
@@ -44,10 +55,6 @@ export default function CalendarPage() {
       calendarRef.current.getApi().gotoDate(d)
     }
   }, [setSelectedDate])
-
-  const goToToday = useCallback(() => {
-    goToDate(new Date())
-  }, [goToDate])
 
   // Клік по обгортці іконки → пробуємо showPicker() (десктоп/сучасні браузери).
   // На iOS це може кинути — ігноруємо: там пікер відкриє сам клікабельний input
@@ -67,11 +74,55 @@ export default function CalendarPage() {
     goToDate(new Date(y, m - 1, d))
   }, [goToDate])
 
-  const doctorActive = doctorFilter !== "Всі лікарі"
+  const doctorActive = doctorFilter !== ALL_DOCTORS
+  const selectedIso = isoDate(selectedDate)
+  const isToday = selectedIso === isoDate(new Date())
 
-  const handleEventClick = (appt: Appointment) => {
-    openDetailsAppt(appt)
-  }
+  // Записи за датою з урахуванням фільтра лікаря (без скасованих) — для
+  // індикаторів завантаженості у стрічці днів.
+  const countByDate = useMemo(() => {
+    const map = new Map<string, number>()
+    for (const a of appointments) {
+      if (a.status === "Скасовано") continue
+      if (doctorActive && a.doctor !== doctorFilter) continue
+      map.set(a.date, (map.get(a.date) ?? 0) + 1)
+    }
+    return map
+  }, [appointments, doctorActive, doctorFilter])
+
+  // Записи обраного дня по лікарях — лічильники у фільтрі.
+  const countByDoctor = useMemo(() => {
+    const map: Record<string, number> = {}
+    for (const a of appointments) {
+      if (a.date !== selectedIso || a.status === "Скасовано") continue
+      map[a.doctor] = (map[a.doctor] ?? 0) + 1
+      map[ALL_DOCTORS] = (map[ALL_DOCTORS] ?? 0) + 1
+    }
+    return map
+  }, [appointments, selectedIso])
+
+  // Підзаголовок: скільки записів і хто наступний (лише для сьогодні).
+  const dayCount = countByDate.get(selectedIso) ?? 0
+  const next = (() => {
+    if (!isToday) return undefined
+    const now = new Date()
+    const nowMins = now.getHours() * 60 + now.getMinutes()
+    return appointments
+      .filter(
+        (a) =>
+          a.date === selectedIso &&
+          a.status !== "Скасовано" &&
+          a.status !== "Завершено" &&
+          (!doctorActive || a.doctor === doctorFilter) &&
+          minutesFromTime(a.start) >= nowMins
+      )
+      .sort((a, b) => minutesFromTime(a.start) - minutesFromTime(b.start))[0]
+  })()
+
+  const showsMonth = view === "week" || view === "month"
+  const [monthName, ...yearParts] = currentMonth.split(" ")
+  const weekday = selectedDate.toLocaleDateString("uk-UA", { weekday: "short" })
+  const dayMonth = selectedDate.toLocaleDateString("uk-UA", { day: "numeric", month: "long" })
 
   const handleDateClick = (time: string, date: Date) => {
     setSelectedDate(date)
@@ -79,121 +130,115 @@ export default function CalendarPage() {
   }
 
   const handleDateChange = (date: Date) => {
-    const curr = isoDate(date)
-    const sel = isoDate(selectedDate)
-    if (curr !== sel) {
-      setSelectedDate(date)
-    }
+    if (isoDate(date) !== selectedIso) setSelectedDate(date)
   }
 
   return (
-    <div className="calendar-page flex w-full max-w-full flex-none flex-col overflow-hidden md:rounded-[28px] md:p-5 md:glass">
-      {/* ─── CALENDAR HEADER ─── */}
-      <header className="sticky top-0 z-10 flex shrink-0 items-center justify-between gap-2 border-b border-[var(--line)] bg-white px-4 pb-0 pt-2 shadow-[0_1px_2px_rgba(0,0,0,0.03)] md:static md:border-b-0 md:bg-transparent md:px-0 md:pb-0 md:pt-0 md:shadow-none">
-        <h2 className="text-[16px] font-bold tracking-tight text-[var(--ink)] md:text-2xl">
-          {currentMonth}
-        </h2>
-        <div className="flex items-center gap-2">
-          {/* Today chip */}
-          <button
-            onClick={goToToday}
-            aria-label="Сьогодні"
-            className="grid h-10 place-items-center rounded-2xl border border-[var(--teal)] px-3.5 text-[14px] font-bold text-[var(--teal)] transition-colors hover:bg-[var(--teal-light)] md:px-4"
-          >
-            Сьогодні
-          </button>
+    <div className="calendar-page flex w-full max-w-full flex-col overflow-hidden">
+      {/* ─── HEADER ─── */}
+      <header className="flex shrink-0 items-center justify-between gap-2 px-4 pb-1 pt-3 md:px-0 md:pt-1">
+        <div className="min-w-0">
+          <h1 className="display truncate text-[25px] md:text-[38px]">
+            {showsMonth ? (
+              <>
+                <b>{monthName}</b> {yearParts[0]}
+              </>
+            ) : (
+              <>
+                <span className="first-letter:uppercase inline-block">{weekday}</span>, <b>{dayMonth}</b>
+              </>
+            )}
+          </h1>
+          <p className="mt-0.5 truncate text-[13px] text-[var(--muted-col)] md:mt-1 md:text-[15px]">
+            {loading
+              ? "Завантажуємо записи"
+              : dayCount === 0
+              ? "Записів немає"
+              : `${dayCount} ${plural(dayCount, "запис", "записи", "записів")}`}
+            {next && (
+              <>
+                {" · далі "}
+                <span className="text-[var(--ink)]">
+                  {next.start} {next.pet}
+                </span>
+              </>
+            )}
+          </p>
+        </div>
 
-          {/* Date picker (native). Сам input лежить прозорим оверлеєм над іконкою
-              і є клікабельною ціллю — так нативний пікер відкривається тапом
-              навіть на iOS Safari, де showPicker() ненадійний. На десктопі
-              клік по іконці додатково викликає showPicker(). */}
-          <div
-            className="glass glass-hover relative grid h-10 w-10 place-items-center rounded-2xl text-[var(--ink-2)] transition-colors hover:text-[var(--teal)]"
-            onClick={openDatePicker}
-          >
-            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-              <rect x="3" y="4" width="18" height="18" rx="2" />
-              <path d="M16 2v4M8 2v4M3 10h18" />
-            </svg>
+        <div className="flex shrink-0 items-center gap-1.5">
+          {!isToday && (
+            <button type="button" onClick={() => goToDate(new Date())} className="pill hidden md:inline-flex">
+              Сьогодні
+            </button>
+          )}
+          <button type="button" onClick={openSearch} aria-label="Пошук запису" className="icon-btn md:hidden">
+            <Search className="size-[18px]" />
+          </button>
+          {/* Сам input лежить прозорим оверлеєм над іконкою і є клікабельною ціллю —
+              так нативний пікер відкривається тапом навіть на iOS Safari, де
+              showPicker() ненадійний. На десктопі клік додатково викликає showPicker(). */}
+          <div className="icon-btn relative focus-within:outline-2 focus-within:outline-offset-2" onClick={openDatePicker}>
+            <CalendarSearch className="size-[18px]" />
             <input
               ref={dateInputRef}
               type="date"
               aria-label="Вибрати дату"
-              value={isoDate(selectedDate)}
+              value={selectedIso}
               onChange={(e) => handleDatePicked(e.target.value)}
               className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
             />
           </div>
-
-          {/* Doctor filter (desktop dropdown) */}
-          <div className="glass hidden h-10 items-center gap-2 rounded-2xl px-3 md:flex">
-            <select
-              value={doctorFilter}
-              onChange={(e) => setDoctorFilter(e.target.value)}
-              className="cursor-pointer bg-transparent text-[13px] font-semibold text-[var(--ink)] outline-none"
-            >
-              <option>Всі лікарі</option>
-              {DOCTORS.map((d) => <option key={d} value={d}>{doctorShortName(d)}</option>)}
-            </select>
-          </div>
-
-          {/* Doctor filter (mobile) */}
           <button
+            type="button"
             onClick={() => setDoctorSheetOpen(true)}
-            aria-label="Фільтр лікаря"
-            className={`relative grid h-10 w-10 place-items-center rounded-2xl border transition-colors md:hidden ${
-              doctorActive
-                ? "border-[var(--teal)] bg-[var(--teal)] text-[var(--on-teal)]"
-                : "glass text-[var(--ink-2)]"
-            }`}
+            aria-label={doctorActive ? `Фільтр: ${doctorShortName(doctorFilter)}` : "Фільтр за лікарем"}
+            className="icon-btn xl:hidden"
+            style={doctorActive ? { background: doctorColor(doctorFilter).border, color: "#fff" } : undefined}
           >
-            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-              <path d="M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M9.5 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
-            </svg>
-            {doctorActive && (
-              <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full border border-white bg-[var(--teal)]" />
+            {doctorActive ? (
+              <span className="text-[14px] font-semibold">{doctorShortName(doctorFilter).slice(0, 2)}</span>
+            ) : (
+              <UsersRound className="size-[18px]" />
             )}
           </button>
-
         </div>
       </header>
 
-      {/* ─── WEEK STRIP ─── */}
-      <WeekStrip
-        selectedDate={selectedDate}
-        onSelectDate={setSelectedDate}
-      />
+      <WeekStrip selectedDate={selectedDate} onSelectDate={setSelectedDate} countByDate={countByDate} />
 
-      {/* ─── VIEW TABS: День / Тиждень / Місяць / Список ─── */}
-      <div className="glass mx-4 mb-1.5 shrink-0 rounded-2xl px-1 md:mx-0">
-        <div className="flex">
-          {([
-            { key: "day", label: "День" },
-            { key: "week", label: "Тиждень" },
-            { key: "month", label: "Місяць" },
-            { key: "list", label: "Список" },
-          ] as const).map((v) => {
-            const active = view === v.key
+      {/* ─── Вигляд + лікарі (на широкому екрані — легенда кольорів і фільтр) ─── */}
+      <div className="mb-2 flex shrink-0 items-center justify-between gap-4 px-4 md:mb-3 md:px-0">
+        <Segmented
+          items={VIEWS}
+          value={view}
+          onChange={setView}
+          label="Вигляд календаря"
+          className="w-full md:w-[440px] md:shrink-0"
+        />
+        <div role="group" aria-label="Фільтр за лікарем" className="scrollbar-hide hidden gap-1 overflow-x-auto xl:flex">
+          {[ALL_DOCTORS, ...DOCTORS].map((d) => {
+            const active = doctorFilter === d
             return (
               <button
-                key={v.key}
-                onClick={() => setView(v.key)}
-                className={[
-                  "my-1 flex-1 rounded-xl py-2 text-center text-[14px] font-semibold transition-all active:scale-[0.97]",
-                  active
-                    ? "bg-[var(--uv-black)] text-[var(--on-teal)] shadow-sm"
-                    : "text-[var(--muted-col)] hover:text-[var(--ink-2)]",
-                ].join(" ")}
+                key={d}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setDoctorFilter(d)}
+                className={`pill !gap-1.5 !px-3.5 ${active ? "pill-dark" : "!bg-transparent hover:!bg-[var(--surface)]"}`}
               >
-                {v.label}
+                {d !== ALL_DOCTORS && (
+                  <span className="size-2.5 rounded-full" style={{ background: doctorColor(d).border }} />
+                )}
+                {d === ALL_DOCTORS ? "Усі" : doctorShortName(d)}
               </button>
             )
           })}
         </div>
       </div>
 
-      {/* ─── FULLCALENDAR ─── */}
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-3 pb-2 md:px-0 md:pb-0 md:rounded-3xl md:border md:border-[var(--lg-border)] md:bg-white">
+      {/* ─── CALENDAR ─── */}
+      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--page)] pl-2 pr-3 md:rounded-[26px] md:p-3 md:ring-1 md:ring-[var(--line)]">
         <CalendarView
           appointments={appointments}
           doctorFilter={doctorFilter}
@@ -201,19 +246,37 @@ export default function CalendarPage() {
           view={view}
           onDateChange={handleDateChange}
           onMonthChange={setCurrentMonth}
-          onEventClick={handleEventClick}
+          onEventClick={(appt: Appointment) => openDetailsAppt(appt)}
           onDateClick={handleDateClick}
           onDayNavigate={(date) => { goToDate(date); setView("day") }}
           calendarRef={calendarRef}
         />
+        {loading && (
+          <div className="absolute inset-0 z-20 flex bg-[var(--page)]">
+            <PageLoader className="!min-h-0 flex-1" />
+          </div>
+        )}
       </div>
 
-      {/* Doctor filter sheet (mobile) */}
+      {/* Повернення до сьогодні — під великим пальцем, поруч із «+» */}
+      {!isToday && (
+        <button
+          type="button"
+          onClick={() => goToDate(new Date())}
+          className="pill fixed left-4 z-20 !bg-[var(--nav)] shadow-[0_0_0_1px_var(--line),0_8px_24px_rgba(15,23,42,0.16)] md:hidden"
+          style={{ bottom: "calc(var(--bottom-nav-total) + 14px)" }}
+        >
+          <Undo2 className="size-4" />
+          Сьогодні
+        </button>
+      )}
+
       <DoctorFilterSheet
         open={doctorSheetOpen}
         onClose={() => setDoctorSheetOpen(false)}
         selected={doctorFilter}
         onSelect={setDoctorFilter}
+        counts={countByDoctor}
       />
     </div>
   )

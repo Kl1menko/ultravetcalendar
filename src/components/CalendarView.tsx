@@ -11,9 +11,10 @@ import { Appointment } from "@/types"
 import { useCalendarContext } from "@/context/calendar"
 import { updateAppointment } from "@/lib/appointments"
 import { HOUR_START, HOUR_END } from "@/lib/constants"
-import { isoDate, minutesFromTime, timeFromMinutes } from "@/lib/utils-app"
-import { fcTime, appointmentsToEvents } from "@/lib/calendar-view"
-import { doctorColor } from "@/lib/doctors"
+import { isoDate, timeFromMinutes } from "@/lib/utils-app"
+import { fcTime, appointmentsToEvents, weekDays } from "@/lib/calendar-view"
+import { doctorColor, doctorShortName } from "@/lib/doctors"
+import { StatusMark } from "@/components/calendar/StatusMark"
 import { useIsDesktop } from "@/hooks/useIsDesktop"
 import { ListView } from "@/components/calendar/ListView"
 import { MobileWeekView } from "@/components/calendar/MobileWeekView"
@@ -100,7 +101,7 @@ export default function CalendarView({
 
   // Висота 15-хвилинного слота в px. Масштабується pinch-жестом (як у Google
   // Calendar) і застосовується через CSS-змінну --fc-slot-height.
-  const SLOT_MIN = 24
+  const SLOT_MIN = 18
   const SLOT_MAX = 96
   const SLOT_DEFAULT = 40
   // Робочий діапазон, який має поміститись у видиму область за замовчуванням
@@ -108,6 +109,13 @@ export default function CalendarView({
   const FIT_START_HOUR = 10
   const FIT_END_HOUR = 18
   const FIT_SLOTS = (FIT_END_HOUR - FIT_START_HOUR) * 4
+  // Якщо в показаний день/тиждень є раніший запис — відкриваємось на ньому, щоб
+  // ранковий прийом не ховався над верхнім краєм.
+  const shownDates = view === "week" ? weekDays(selectedDate).map(isoDate) : [isoDate(selectedDate)]
+  const scrollStart = appointments.reduce(
+    (min, a) => (shownDates.includes(a.date) && filtered(a) && a.start < min ? a.start : min),
+    `${FIT_START_HOUR}:00`
+  ).slice(0, 5)
   const containerRef = useRef<HTMLDivElement>(null)
   const [slotHeight, setSlotHeight] = useState(SLOT_DEFAULT)
   // Чи зумив користувач вручну (pinch). Якщо так — авто-фіт більше не чіпає
@@ -176,7 +184,7 @@ export default function CalendarView({
 
   // Авто-масштаб: підбираємо висоту слота так, щоб робочий діапазон 10:00–18:00
   // помістився у видиму область без прокрутки (клієнт: «щоб усе влазило в екран»),
-  // і скролимо сітку на 10:00. Лише для часових видів (week/day) і доки користувач
+  // і скролимо сітку на 10:00 (або на раніший запис, якщо він є). Лише для часових видів (week/day) і доки користувач
   // не масштабував вручну pinch-жестом. Реагує на зміну виду й ресайз вікна.
   useLayoutEffect(() => {
     if (view === "list" || view === "month") return
@@ -186,15 +194,22 @@ export default function CalendarView({
     const fit = () => {
       if (userZoomedRef.current) return
       // Запас на рядок із датами тижня та паддинги сітки.
-      const headerAllowance = view === "week" ? 52 : 24
+      const headerAllowance = view === "week" ? 40 : 4
       const usable = el.clientHeight - headerAllowance
       if (usable <= 0) return
       const next = Math.round(usable / FIT_SLOTS)
       setSlotHeight(Math.min(SLOT_MAX, Math.max(SLOT_MIN, next)))
-      // Після перерахунку висоти прокручуємо до початку робочого дня.
-      const api = calendarRef.current?.getApi()
-      api?.scrollToTime(`${String(FIT_START_HOUR).padStart(2, "0")}:00:00`)
+      // Прокручуємо до початку робочого дня лише ПІСЛЯ того, як нова висота
+      // слотів потрапила в DOM — інакше позиція рахується за старою висотою і
+      // календар відкривається десь посеред дня.
+      cancelAnimationFrame(scrollRaf)
+      scrollRaf = requestAnimationFrame(() => {
+        const api = calendarRef.current?.getApi()
+        api?.updateSize()
+        api?.scrollToTime(`${scrollStart}:00`)
+      })
     }
+    let scrollRaf = 0
 
     // Чекаємо, поки FullCalendar відрендерить сітку, тоді міряємо контейнер.
     const raf = requestAnimationFrame(fit)
@@ -202,10 +217,11 @@ export default function CalendarView({
     ro.observe(el)
     return () => {
       cancelAnimationFrame(raf)
+      cancelAnimationFrame(scrollRaf)
       ro.disconnect()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view])
+  }, [view, scrollStart, selectedDate])
 
   // ─── Власні мобільні/списочні вигляди (десктоп → FullCalendar нижче) ───────
   if (view === "list") {
@@ -261,6 +277,11 @@ export default function CalendarView({
       slotMaxTime={`${String(HOUR_END).padStart(2, "0")}:00:00`}
       slotDuration="00:15:00"
       locale="uk"
+      dayHeaders={view !== "day"}
+      slotLabelInterval="01:00"
+      slotLabelFormat={{ hour: "2-digit", minute: "2-digit", hour12: false }}
+      dayMaxEvents
+      moreLinkContent={({ num }) => `ще ${num}`}
       height="100%"
       nowIndicator
       editable
@@ -312,63 +333,45 @@ export default function CalendarView({
           }
         })
       }}
-      eventClassNames="matte-appt-event !rounded-xl overflow-hidden"
       eventContent={(arg: EventContentArg) => {
         const appt = arg.event.extendedProps.appointment as Appointment
         const price = appt.price ? Number(appt.price) : 0
-        const durMins = minutesFromTime(appt.end) - minutesFromTime(appt.start)
-        const isShort = durMins < 45
-        // Колір лікаря → кольорова смужка-акцент ліворуч (реальний елемент,
-        // щоб надійно взяти колір незалежно від внутрішньої розмітки FC).
-        const accent = doctorColor(appt.doctor).border
-        const stripe = (
-          <span
-            className="absolute inset-y-[7px] left-0 w-[3px] rounded-full"
-            style={{ background: accent }}
-          />
-        )
+        const cancelled = appt.status === "Скасовано"
+        const tone = { "--c": doctorColor(appt.doctor).border } as React.CSSProperties
 
-        if (isShort) {
+        // Місяць: один рядок, висоту визначає вміст (тому без .ev).
+        if (arg.view.type === "dayGridMonth") {
           return (
-            <div className="relative px-2 py-1 flex items-center gap-1.5 h-full overflow-hidden">
-              {stripe}
-              <span className="text-[13px] font-extrabold shrink-0 text-[var(--ink)]">
-                {appt.start} {appt.pet}
-              </span>
-              {appt.service && (
-                <span className="text-[12px] font-medium truncate text-[var(--ink-2)]">
-                  {appt.service}
-                </span>
-              )}
-              {price > 0 && (
-                <span className="ml-auto text-[12px] font-extrabold shrink-0 text-[var(--ink)]">
-                  {price.toLocaleString("uk-UA")} ₴
-                </span>
-              )}
+            <div className="tint-c flex items-center gap-1.5 rounded-[7px] px-1.5 py-[3px] text-[12px] leading-4 text-[var(--ink)]" style={tone}>
+              <span className="size-2 shrink-0 rounded-full" style={{ background: "var(--c)" }} />
+              <span className="text-[var(--ink-2)]">{appt.start}</span>
+              <span className={`truncate font-semibold ${cancelled ? "line-through opacity-60" : ""}`}>{appt.pet}</span>
             </div>
           )
         }
 
         return (
-          <div className="relative flex flex-col h-full px-2 py-1.5 overflow-hidden">
-            {stripe}
-            <span className="text-[14px] font-extrabold leading-tight truncate text-[var(--ink)]">
-              {appt.pet}
-            </span>
-            <span className="text-[12px] font-semibold leading-tight truncate text-[var(--ink-2)] mt-0.5">
-              {appt.service}
-            </span>
-            <span className="text-[12px] font-medium leading-tight truncate text-[var(--ink-2)]">
-              {appt.client}
-            </span>
-            {price > 0 && (
-              <span className="text-[13px] font-extrabold leading-tight truncate mt-0.5 text-[var(--ink)]">
-                {price.toLocaleString("uk-UA")} ₴
-              </span>
-            )}
-            <span className="text-[11px] font-bold mt-auto text-[var(--ink)]">
-              {appt.start}–{appt.end}
-            </span>
+          <div className={`ev tint-c ${cancelled ? "ev-off hatch" : ""}`} style={tone}>
+            <div className="ev-in">
+              <div className="flex min-w-0 items-center gap-1.5">
+                <span className="ev-time shrink-0 font-medium">{appt.start}</span>
+                <span className="ev-pet min-w-0 shrink-0 truncate text-[14px] font-extrabold">{appt.pet}</span>
+                <span className="ev-in-service min-w-0 truncate text-[var(--ink-2)]">{appt.service}</span>
+                <span className="ml-auto flex shrink-0 items-center gap-1.5">
+                  {price > 0 && (
+                    <span className="ev-price font-bold">{price.toLocaleString("uk-UA")} ₴</span>
+                  )}
+                  <StatusMark status={appt.status} />
+                </span>
+              </div>
+              <div className="ev-l2 truncate font-medium text-[var(--ink-2)]">{appt.service}</div>
+              <div className="ev-l3 truncate text-[var(--ink-2)]">
+                {appt.client} · {doctorShortName(appt.doctor)}
+              </div>
+              <div className="ev-l4 mt-auto truncate text-[var(--ink-2)]">
+                {appt.start}–{appt.end}
+              </div>
+            </div>
           </div>
         )
       }}

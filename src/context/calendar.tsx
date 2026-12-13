@@ -14,6 +14,8 @@ import { useModalsContext } from "@/context/modals"
 // useCalendarContext() — щоб не переписувати їх при розбитті god-component.
 export type CalendarContextType = {
   appointments: Appointment[]
+  /** Перше завантаження записів ще триває. */
+  loading: boolean
   selectedDate: Date
   setSelectedDate: (d: Date) => void
   user: User
@@ -34,12 +36,13 @@ export type CalendarContextType = {
 
 export function useCalendarContext(): CalendarContextType {
   const { user, role, currentDoctor, canSeePrices, canSeeClients } = useAuth()
-  const { appointments, reload, selectedDate, setSelectedDate } = useAppointmentsContext()
+  const { appointments, loading, reload, selectedDate, setSelectedDate } = useAppointmentsContext()
   const { triggerBanner } = useNoticesContext()
   const { openDetailsAppt, openNewAppointmentAtTime, openEditAppointment } = useModalsContext()
 
   return {
     appointments,
+    loading,
     selectedDate,
     setSelectedDate,
     user,
